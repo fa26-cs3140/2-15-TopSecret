@@ -42,6 +42,11 @@ public class WebServer {
         this.messaging = messaging;
     }
 
+    public WebServer(AppController controller, UserAccountManager accounts, SessionManager sessions, int port,
+                     MessageWebHandler messaging, org.managers.AgentPortraitStore portraits) {
+        this(controller, accounts, sessions, port, messaging);
+    }
+
     // Serves the login form at / and /login and every other page through PageHandler.
     // Throws IllegalStateException when no user accounts exist.
     public void start() throws IOException {
