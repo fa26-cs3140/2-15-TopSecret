@@ -25,6 +25,9 @@ public final class RecordEditor<T> {
         List<Integer> createAll(List<T> records, AuditEvent auditEvent);
 
         boolean update(int id, T record, AuditEvent auditEvent);
+
+        /** Creates a brief and appends its mission link and audit entries atomically. */
+        int createLinkedBrief(T record, int missionId, AuditEvent auditEvent);
     }
 
     public record AuditEvent(String username, String action, RecordType type, LocalDateTime timestamp) {

@@ -72,6 +72,11 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
         return save(id, record, event) > 0;
     }
 
+    @Override
+    public int createLinkedBrief(Object record, int missionId, RecordEditor.AuditEvent event) {
+        throw new UnsupportedOperationException("Mission brief creation is not implemented yet.");
+    }
+
     private int save(int id, Object record, RecordEditor.AuditEvent event) {
         try (Connection connection = DriverManager.getConnection(url)) {
             try (var statement = connection.createStatement()) {
