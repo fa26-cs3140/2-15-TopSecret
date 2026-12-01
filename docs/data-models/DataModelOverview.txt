@@ -2,7 +2,7 @@ Current agency data model
 
 The maintained ERD and relationship diagram are in docs/team-d/DESIGN.md.
 The exact class fields, constructors, and methods are generated from compiled
-classes in docs/HW7-ClassDiagram.pdf.
+classes in docs/HW8-ClassDiagram.pdf.
 
 Brief stores its ID, title, ISO date, text, and the legacy nullable missionId.
 Agent stores its ID, name, birth/death dates, optional notes, and facilityId.
