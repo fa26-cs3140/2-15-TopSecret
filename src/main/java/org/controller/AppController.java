@@ -15,6 +15,7 @@ import org.model.Brief;
 import org.model.Country;
 import org.model.Facility;
 import org.model.Mission;
+import org.model.MissionHistoryEntry;
 import org.model.RecordType;
 import org.model.UserAccount;
 import org.view.FormField;
@@ -106,6 +107,12 @@ public class AppController {
 
     public List<RelatedRecord> relatedRecords(RecordType type, int id) {
         return new RecordRelationships(briefManager, agentManager, facilityManager, missionManager).find(type, id);
+    }
+
+    // Every mission the agent has been assigned to, current and past.
+    public List<MissionHistoryEntry> missionHistory(int agentId) {
+        // TODO (HW8 week 2, feature h)
+        throw new UnsupportedOperationException("Not implemented yet.");
     }
 
     // One line per audit entry for admins; an access-denied message for everyone else.
