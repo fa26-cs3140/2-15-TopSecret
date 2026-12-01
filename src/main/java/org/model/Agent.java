@@ -10,8 +10,15 @@ public class Agent {
     private String dateOfDeath;
     private String notes;
     private int facilityId;
+    private AgentStatus status;
 
+    // An agent without a chosen status: Dead with a date of death, otherwise Active.
     public Agent(int id, String name, String dateOfBirth, String dateOfDeath, String notes, int facilityId) {
+        this(id, name, dateOfBirth, dateOfDeath, notes, facilityId, AgentStatus.defaultFor(dateOfDeath));
+    }
+
+    public Agent(int id, String name, String dateOfBirth, String dateOfDeath, String notes, int facilityId,
+                 AgentStatus status) {
         if (id <= 0) {
             throw new IllegalArgumentException("Agent ID must be positive");
         }
@@ -23,6 +30,7 @@ public class Agent {
         setDateOfDeath(dateOfDeath);
         setNotes(notes);
         setFacilityId(facilityId);
+        setStatus(status);
     }
 
     public int getId() {
@@ -95,6 +103,18 @@ public class Agent {
         }
 
         this.facilityId = facilityId;
+    }
+
+    public AgentStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(AgentStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Agent status cannot be null.");
+        }
+
+        this.status = status;
     }
 
     // Internal helper method

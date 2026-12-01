@@ -89,11 +89,12 @@ See the [documentation index](docs/README.md) for current component references.
 [Team D documentation](docs/team-d/README.md) includes messaging, account/audit
 schemas, the prioritized backlog, test evidence, and current design diagrams.
 Older Team D plans and duplicate diagrams were removed; Git retains their history.
-The current [system UML](docs/HW7-ClassDiagram.pdf),
-[entity-only ERD](docs/team-d/TeamD-ERD.pdf),
-[shared wireframes](docs/HW7-Wireframe.pdf), and
+The current [system UML](docs/HW8-ClassDiagram.pdf),
+[entity-only ERD](docs/HW8-ERD.pdf),
+[shared wireframes](docs/HW7-Wireframe.pdf),
+[HW8 agent wireframes](docs/HW8-AgentWireframes.pdf), and
 [physical schema notes](docs/team-d/DESIGN.md#physical-schema-notes-separate-from-the-erd)
-cover the integrated version. Passwords are ciphered in per-user files;
+cover the integrated version. The HW8 diagrams also mark planned changes. Passwords are ciphered in per-user files;
 SQLite stores account metadata and audit/content/message records.
 See the [final checklist and teammate handoff](docs/team-d/DELIVERABLES.md)
 for the remaining owner-specific documentation and carry-over questions.

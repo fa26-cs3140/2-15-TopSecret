@@ -104,4 +104,16 @@ public class AgentTest {
         assertThrows(IllegalArgumentException.class, () -> new Agent(1, "James Bond", "1985-06-14", "1980-01-01", null, 2));
         assertThrows(IllegalArgumentException.class, () -> new Agent(1, "James Bond", "1985-02-30", null, null, 2));
     }
+
+    @Test
+    void statusDefaultsFromTheDateOfDeathOrCanBeChosen() {
+        assertEquals(AgentStatus.ACTIVE, new Agent(1, "Ghost", "1992-11-22", null, null, 2).getStatus());
+        assertEquals(AgentStatus.DEAD, new Agent(1, "Ghost", "1992-11-22", "2020-01-01", null, 2).getStatus());
+
+        Agent agent = new Agent(1, "Ghost", "1992-11-22", null, null, 2, AgentStatus.INACTIVE);
+        assertEquals(AgentStatus.INACTIVE, agent.getStatus());
+        agent.setStatus(AgentStatus.DEAD);
+        assertEquals(AgentStatus.DEAD, agent.getStatus());
+        assertThrows(IllegalArgumentException.class, () -> agent.setStatus(null));
+    }
 }

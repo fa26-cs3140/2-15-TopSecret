@@ -1,13 +1,14 @@
 # Documentation index
 
 - [Current run instructions and web/terminal workflows](../README.md)
-- [Whole-system class diagram PDF](HW7-ClassDiagram.pdf)
+- [Whole-system class diagram PDF](HW8-ClassDiagram.pdf)
 - [Shared screen wireframes PDF](HW7-Wireframe.pdf)
-- [Entity-only ERD PDF](team-d/TeamD-ERD.pdf)
+- [HW8 agent wireframes PDF](HW8-AgentWireframes.pdf), for agent status and mission history
+- [Entity-only ERD PDF](HW8-ERD.pdf)
 - [Current physical schema and model/session design](team-d/DESIGN.md)
 - [Team D class diagram and related-data/session wireframes](team-d/README.md)
 - [Final verification, grading checklist, and teammate handoff](team-d/DELIVERABLES.md)
-- [Team B work plan and backlog](HW7-TeamB-WorkPlan.txt)
+- [Team B work plan and backlog](HW8-TeamB-WorkPlan.txt)
 - [Shared model notes](data-models/DataModelOverview.txt)
 - [Team roster with computing IDs and GitHub usernames](../teams.txt)
 

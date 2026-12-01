@@ -2,9 +2,9 @@
 
 Usage, from the repository root:
     ./gradlew compileJava
-    python3 docs/tools/make_class_diagram.py build/classes/java/main HW7 build/ClassDiagram.html
+    python3 docs/tools/make_class_diagram.py build/classes/java/main HW8 build/ClassDiagram.html
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
-        --no-pdf-header-footer --print-to-pdf=docs/HW7-ClassDiagram.pdf build/ClassDiagram.html
+        --no-pdf-header-footer --print-to-pdf=docs/HW8-ClassDiagram.pdf build/ClassDiagram.html
 
 The class boxes come straight from javap, so they always match the code. The drawn
 architecture overview uses the positions in POS; add a class there to draw it.
@@ -120,28 +120,30 @@ def box(c):
     return out + "</div></div>"
 
 
-# Drawn overview: top-left corners on a 1000 x 820 canvas.
+# Drawn overview: top-left corners on a 1350 x 820 canvas, placed so no line runs through another box.
 W, H = 120, 30
 POS = {
-    "AgencyInterface": (60, 50), "TerminalMessageView": (60, 100), "MessageView": (60, 150),
-    "MessageHtmlView": (60, 200), "FormField": (60, 255), "FormView": (60, 305), "HtmlPage": (60, 355),
-    "RelatedRecordView": (60, 405),
-    "TopSecret": (500, 30), "ProgramControl": (500, 95), "LaunchOptions": (700, 95), "MessageController": (320, 215),
-    "MessageWebHandler": (320, 140),
-    "WebServer": (700, 165), "LoginHandler": (580, 245), "SessionManager": (850, 245), "PageHandler": (700, 305),
-    "EditHandler": (850, 345), "RecordForms": (850, 405), "AppController": (440, 395),
-    "RecordEditor": (20, 480), "SqliteRecordStore": (165, 480), "IDatabaseManager": (330, 480),
-    "RecordRelationships": (820, 480), "RecordImport": (625, 480), "RecordEditor.Store": (470, 480),
-    "BriefManager": (20, 550), "AgentManager": (150, 550),
-    "FacilityManager": (280, 550), "MissionManager": (410, 550), "UserAccountManager": (595, 550),
-    "AuditLogManager": (742, 550), "SqliteMessageStore": (870, 550),
-    "MessageService": (540, 630), "AuthenticatedMessageService": (760, 630),
-    "Brief": (20, 700), "Agent": (150, 700), "Facility": (280, 700), "Mission": (410, 700), "UserAccount": (540, 700),
-    "AuditLogEntry": (670, 700), "Message": (800, 700), "Country": (280, 770),
+    "MessageWebHandler": (447, 34), "LaunchOptions": (707, 44), "RelatedRecordView": (180, 49),
+    "ProgramControl": (717, 94), "MessageHtmlView": (132, 99), "MessageController": (422, 114), "MessageView":
+    (22, 154), "SessionManager": (557, 169), "WebServer": (702, 174), "AgencyInterface": (162, 204),
+    "TopSecret": (927, 214), "PageHandler": (507, 229), "TerminalMessageView": (22, 254), "HtmlPage": (210,
+    254), "LoginHandler": (867, 274), "AssignmentRules": (1022, 304), "EditHandler": (497, 309),
+    "MissionHistoryView": (62, 329), "FormView": (220, 334), "RecordForms": (407, 359), "AppController": (1042,
+    369), "FormField": (122, 402), "MissionHistoryStore": (622, 484), "SqliteRecordStore": (812, 484),
+    "RecordEditor.Store": (957, 484), "RecordRelationships": (1170, 484), "RecordImport": (152, 494),
+    "IDatabaseManager": (377, 494), "UserAccountManager": (882, 539), "RecordEditor": (1117, 544),
+    "MissionManager": (322, 572), "BriefManager": (462, 577), "FacilityManager": (102, 592), "AgentManager":
+    (652, 592), "AuditLogManager": (1037, 592), "MessageService": (202, 664), "Mission": (397, 664), "Agent":
+    (677, 664), "Brief": (537, 679), "Facility": (42, 689), "UserAccount": (837, 704), "MissionHistoryEntry":
+    (1107, 714), "AuthenticatedMessageService": (192, 724), "Message": (462, 739), "AuditLogEntry": (962, 764),
+    "AgentStatus": (702, 767), "Country": (132, 772), "SqliteMessageStore": (322, 772),
 }
-WIDE = {"AuthenticatedMessageService": 190, "TerminalMessageView": 140, "UserAccountManager": 135,
-        "SqliteMessageStore": 118, "RelatedRecordView": 140, "MessageHtmlView": 140, "MessageWebHandler": 125,
-        "RecordRelationships": 140, "SqliteRecordStore": 125}
+WIDE = {
+    "AuthenticatedMessageService": 190, "TerminalMessageView": 140, "UserAccountManager": 135,
+    "SqliteMessageStore": 118, "RelatedRecordView": 140, "MessageHtmlView": 140, "MessageWebHandler": 125,
+    "RecordRelationships": 140, "SqliteRecordStore": 125, "MissionHistoryStore": 140, "MissionHistoryView": 140,
+    "MissionHistoryEntry": 140, "RecordEditor.Store": 130,
+}
 EDGES = [  # (from, to, kind): inh = extends, real = implements, assoc = holds a reference, dep = creates/calls
     ("BriefManager", "IDatabaseManager", "inh"), ("AgentManager", "IDatabaseManager", "inh"),
     ("FacilityManager", "IDatabaseManager", "inh"), ("MissionManager", "IDatabaseManager", "inh"),
@@ -167,7 +169,12 @@ EDGES = [  # (from, to, kind): inh = extends, real = implements, assoc = holds a
     ("SqliteRecordStore", "RecordEditor.Store", "real"),
     ("AppController", "RecordRelationships", "dep"), ("PageHandler", "RelatedRecordView", "dep"),
     ("WebServer", "MessageWebHandler", "dep"), ("MessageWebHandler", "MessageHtmlView", "dep"),
-    ("Country", "Facility", "assoc"),
+    ("Country", "Facility", "assoc"), ("Agent", "AgentStatus", "assoc"),
+    # plan = HW8 week 2 work that is not in the code yet; change each to dep or assoc when it is.
+    ("AppController", "AssignmentRules", "plan"), ("AppController", "MissionHistoryStore", "plan"),
+    ("SqliteRecordStore", "MissionHistoryStore", "plan"), ("MissionManager", "MissionHistoryStore", "plan"),
+    ("PageHandler", "MissionHistoryView", "plan"), ("MissionHistoryStore", "MissionHistoryEntry", "plan"),
+    ("MissionHistoryView", "MissionHistoryEntry", "plan"),
 ]
 
 
@@ -188,13 +195,14 @@ def clip(n, tx, ty):
     return cx + dx * s, cy + dy * s
 
 
-svg = ['<svg viewBox="0 0 1000 820" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial" font-size="11">'
+svg = ['<svg viewBox="0 0 1350 820" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial" font-size="11">'
        '<defs><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" '
        'orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000"/></marker>'
        '<marker id="tri" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto">'
        '<path d="M0,0 L12,6 L0,12 Z" fill="#fff" stroke="#000"/></marker></defs>']
-for label, x, y, w, h in [("org.view", 10, 10, 250, 440), ("org.controller (+ .messaging, org.runtime)", 280, 10, 710, 440),
-                          ("org.managers", 10, 460, 980, 135), ("org.model (+ .messaging)", 10, 605, 980, 210)]:
+for label, x, y, w, h in [("org.view (+ .messaging)", 10, 10, 340, 440),
+                          ("org.controller (+ .messaging, org.runtime)", 370, 10, 970, 440),
+                          ("org.managers", 10, 460, 1330, 170), ("org.model (+ .messaging)", 10, 640, 1330, 170)]:
     svg.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="#888" stroke-dasharray="6 3"/>'
                f'<text x="{x + 6}" y="{y + 14}" font-weight="bold" fill="#444">{label}</text>')
 for a, b, kind in EDGES:
@@ -203,8 +211,9 @@ for a, b, kind in EDGES:
     (ax, ay), (bx, by) = center(a), center(b)
     x1, y1 = clip(a, bx, by)
     x2, y2 = clip(b, ax, ay)
-    dash = ' stroke-dasharray="5 3"' if kind in ("dep", "real") else ""
-    svg.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#000"{dash} '
+    dash = ' stroke-dasharray="5 3"' if kind in ("dep", "real", "plan") else ""
+    color = "#999" if kind == "plan" else "#000"
+    svg.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{color}"{dash} '
                f'marker-end="url(#{"tri" if kind in ("inh", "real") else "open"})"/>')
 for n in POS:
     if n not in classes:
@@ -228,6 +237,7 @@ rows = [(c["name"], "generalization (extends)", c["extends"]) for c in classes.v
 rows += [(c["name"], "realization (implements)", i) for c in classes.values() for i in c["implements"]]
 rows += [(a, f"association: {f} {m}".strip(), b) for a, b, f, m in assoc]
 rows += [(a, "dependency (creates / calls)", b) for a, b, k in EDGES if k == "dep" and a in classes and b in classes]
+rows += [(a, "planned for HW8 week 2 (not in the code yet)", b) for a, b, k in EDGES if k == "plan"]
 table = "".join(f"<tr><td>{a}</td><td>{html.escape(r)}</td><td>{b}</td></tr>" for a, r, b in rows)
 detail = "".join(f'<section class="brk"><h2>package {p}</h2><p class="prole">{PACKAGES[p]}</p><div class="grid">'
                  + "".join(box(c) for c in classes.values() if c["pkg"] == p) + "</div></section>" for p in pkgs)
@@ -263,6 +273,7 @@ Model-View-Controller packages: <b>org.model</b>, <b>org.view</b>, <b>org.contro
 <section class="brk"><h2>Architecture</h2>
 <p class="legend">Solid line, open arrow = association (holds a reference). Dashed line, open arrow = dependency
 (creates or calls). Solid line, hollow triangle = extends. Dashed line, hollow triangle = implements.
+Grey dashed line = planned for HW8 week 2, not in the code yet.
 Terminal: ProgramControl &rarr; AgencyInterface. Web (-web): WebServer &rarr; LoginHandler / PageHandler &rarr;
 EditHandler for create and edit forms, MessageWebHandler for messaging. Both interfaces share AppController,
 which saves each create or edit through RecordEditor and SqliteRecordStore (record and audit entry in one transaction).</p>{"".join(svg)}</section>

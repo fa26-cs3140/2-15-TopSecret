@@ -40,11 +40,25 @@ public final class FormView {
         if (field.kind() == FormField.Kind.TEXTAREA) {
             return "<textarea " + common + " rows=\"5\">" + safe + "</textarea>";
         }
+        if (field.kind() == FormField.Kind.SELECT) {
+            return select(field, common, value);
+        }
         String type = switch (field.kind()) {
             case DATE -> "date";
             case NUMBER -> "number\" min=\"1";
             default -> "text";
         };
         return "<input type=\"" + type + "\" " + common + " value=\"" + safe + "\">";
+    }
+
+    // A dropdown with a blank first choice, so a new record has nothing chosen yet.
+    private static String select(FormField field, String common, String value) {
+        StringBuilder html = new StringBuilder("<select " + common + ">\n<option value=\"\">Choose one</option>\n");
+        for (String option : field.options()) {
+            String safe = HtmlPage.escape(option);
+            html.append("<option value=\"").append(safe).append("\"")
+                .append(option.equals(value) ? " selected" : "").append(">").append(safe).append("</option>\n");
+        }
+        return html.append("</select>").toString();
     }
 }
