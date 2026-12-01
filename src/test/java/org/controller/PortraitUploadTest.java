@@ -5,7 +5,6 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
-@org.junit.jupiter.api.Disabled("Acceptance contract pending implementation")
 class PortraitUploadTest {
     static byte[] multipart(byte[] image, String filename) {
         String header = "--test-boundary\r\nContent-Disposition: form-data; name=\"portrait\"; filename=\""
