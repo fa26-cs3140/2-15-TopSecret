@@ -1,0 +1,114 @@
+HW8 Team Member B (Dillon Kao) - Work Plan
+==========================================
+
+Features: g (agent status) and h (agent mission history).
+Branch: short branches from NewDatabaseManagerRefactor, merged back by pull request.
+
+
+1. Design
+---------
+
+Dropdown field (shared; features a and b can use it too)
+  FormField.Kind.SELECT has a list of options, and FormView shows it as a <select>.
+  No JavaScript. Finished in week 1.
+
+g. Agent status: Active, Inactive or Dead
+  - AgentStatus holds the options. Agent has a status (both finished in week 1).
+  - The agents table gets a status column. Existing databases are updated by
+    AgentManager.createTable: agents with a date of death become Dead, all others Active.
+    Imported agents get the same default. Running the update again changes nothing.
+  - The agent form gets a required status dropdown, and the agent page shows the status.
+    The server also checks the submitted value. The terminal asks for a status when adding
+    an agent, because it uses the same form fields.
+  - An agent with a date of death must be Dead. A Dead agent may have no date of death,
+    because the date may be unknown.
+  - Only Active agents can be added to a mission. AssignmentRules is the one check for the
+    web and the terminal; AppController calls it when a mission is created or edited.
+  - Changing an agent to Inactive or Dead removes them from their missions.
+    SqliteRecordStore saves the agent, the removals and the audit entry in one transaction.
+
+h. Mission history
+  - New table agent_mission_history (agentId, missionId), with both columns as the primary
+    key, so each mission is listed once per agent. It is separate from j_mission_agents
+    because saving a mission replaces its rows there, which loses removed agents.
+  - MissionHistoryStore creates the table, adds assignments made before it existed, and
+    reads an agent's history. MissionManager.createTable calls its createTable.
+  - SqliteRecordStore records history in the same transaction as the mission. MissionManager
+    can also write assignments directly, so it must record history too (or that unused code
+    is removed; see refactoring item 1).
+  - The agent page lists each mission with a link, marked current or past. The terminal
+    shows the same history as text. A mission is current while the agent is assigned to it.
+
+
+2. Dependencies and team decisions
+----------------------------------
+
+  - Features a and b use the dropdown field, so it should be merged first.
+  - Feature b (mission status) also limits assignments. Its rule should go in AssignmentRules.
+  - If feature b removes agents when a mission becomes inactive, their history must stay.
+  - Feature i (portraits) also changes the agent form and page. Agree on the merge order.
+  - Vrisag maintains the database documentation: confirm the new column and table.
+  - The team must agree on the base branch. main and NewDatabaseManagerRefactor have diverged.
+  - Confirm with the team: the Dead and date of death rule, and removing assignments
+    automatically instead of blocking the status change.
+
+
+3. Week 1
+---------
+
+  Finished, with passing tests: dropdown field, AgentStatus, the status value in Agent.
+  Stubs (not used by the app yet): AssignmentRules, MissionHistoryStore, MissionHistoryView,
+    AppController.missionHistory.
+  Drafted tests, marked @Disabled until week 2:
+    g: AssignmentRulesTest, AgentStatusIntegrationTest, one test in RecordFormsTest
+    h: MissionHistoryStoreTest, MissionHistoryViewTest, MissionHistoryIntegrationTest
+  Documents: this plan, the class diagram, the ERD and the agent wireframes.
+  The unfinished stubs are not covered by tests yet, so method coverage is below 100% until
+  week 2.
+
+
+4. Week 2
+---------
+
+  1. g: save and load the status, and update existing databases.
+  2. g: show the status in the web form, the agent page and the terminal.
+  3. g: check assignments and end them when an agent becomes Inactive or Dead.
+  4. h: create the history table, add earlier assignments and record new ones.
+  5. h: show the history on the agent page and in the terminal.
+  6. Enable each drafted test with the step it covers. Return to 100% method coverage.
+  7. Refactoring items below, final documents and a full system test.
+
+
+5. Backlog from code review
+---------------------------
+
+Each item was checked in the code at the start of HW8. Owners are still to be agreed.
+
+  High
+  1. Creating a user in the terminal also sets that user's password. HW5 says only the
+     username is entered, and the new user creates a password at first login.
+  2. The terminal can list, read and add records, but cannot edit them.
+
+  Medium
+  3. Finding a country by name returns the first name that contains the text, so "Sudan"
+     gives South Sudan and "Guinea" gives Equatorial Guinea. Check for an exact match first.
+  4. Audit times are in UTC but message times are local. Agree on one before feature e.
+  5. -h prints "null" when data/help.txt is missing, and only works as the first argument.
+
+  Low
+  6. importTSV in three managers removes two characters for a trailing slash, not one.
+  7. HtmlPage has a missing space after Countries and an outdated TODO about missions.
+  8. test.txt is still in the repository root.
+
+  Features: g and h are B's. The team still needs to confirm owners for a-f and i.
+
+
+6. Refactoring, in priority order
+---------------------------------
+
+  1. Use one way to save mission assignments. The app uses SqliteRecordStore, but
+     MissionManager has its own code for it, and nothing calls replaceAssignments. Do this
+     before feature h, so history cannot be skipped.
+  2. Split ProgramControl.run (about 95 lines) into help, setup, login and terminal startup.
+  3. AppController loads every record of a type to find one by ID. Look it up by ID instead.
+  4. Remove the HW4 getFileContents methods and the outdated cipher TODO in ProgramControl.
