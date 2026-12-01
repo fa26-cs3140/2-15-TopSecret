@@ -56,4 +56,19 @@ class FormViewTest {
         assertFalse(html.contains("style="));
         assertFalse(html.contains("<script"));
     }
+
+    @Test
+    void selectListsItsOptionsAndMarksTheCurrentValue() {
+        List<FormField> fields = List.of(
+                new FormField("status", "Status", FormField.Kind.SELECT, true, List.of("Active", "R&R")));
+
+        String edit = FormView.form("/agents/1/edit", fields, Map.of("status", "R&R"), null);
+        assertTrue(edit.contains("<select id=\"status\" name=\"status\" required>"));
+        assertTrue(edit.contains("<option value=\"Active\">Active</option>"));
+        assertTrue(edit.contains("<option value=\"R&amp;R\" selected>R&amp;R</option>"));
+
+        String blank = FormView.form("/agents/new", fields, Map.of(), null);
+        assertTrue(blank.contains("<option value=\"\">Choose one</option>"));
+        assertFalse(blank.contains("selected"));
+    }
 }

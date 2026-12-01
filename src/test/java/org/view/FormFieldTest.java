@@ -2,6 +2,8 @@ package org.view;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class FormFieldTest {
@@ -23,5 +25,22 @@ class FormFieldTest {
         assertThrows(IllegalArgumentException.class, () -> new FormField("title", null, FormField.Kind.TEXT, true));
         assertThrows(IllegalArgumentException.class, () -> new FormField("title", "", FormField.Kind.TEXT, true));
         assertThrows(IllegalArgumentException.class, () -> new FormField("title", "Title", null, true));
+    }
+
+    @Test
+    void selectKeepsItsOptionsAndOtherKindsHaveNone() {
+        FormField select = new FormField("status", "Status", FormField.Kind.SELECT, true, List.of("Active", "Dead"));
+
+        assertEquals(List.of("Active", "Dead"), select.options());
+        assertEquals(List.of(), new FormField("title", "Title", FormField.Kind.TEXT, true).options());
+        assertEquals(List.of(), new FormField("title", "Title", FormField.Kind.TEXT, true, null).options());
+    }
+
+    @Test
+    void onlySelectFieldsHaveOptions() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FormField("status", "Status", FormField.Kind.SELECT, true));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FormField("title", "Title", FormField.Kind.TEXT, true, List.of("Active")));
     }
 }
