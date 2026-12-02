@@ -10,3 +10,6 @@ data/credentials-*.cip
 
 # macOS folder metadata
 .DS_Store
+
+# Runtime agent portrait uploads (images stay outside SQLite and Git)
+data/portraits/

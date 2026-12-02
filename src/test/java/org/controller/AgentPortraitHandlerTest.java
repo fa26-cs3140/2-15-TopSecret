@@ -16,7 +16,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@org.junit.jupiter.api.Disabled("Acceptance contract pending implementation")
 class AgentPortraitHandlerTest {
     @Test
     void validatesConstructorsAndExactRoutes() {

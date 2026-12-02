@@ -1,6 +1,9 @@
 package org.controller;
 
 import com.sun.net.httpserver.HttpExchange;
+import org.managers.AgentPortraitStore;
+import java.nio.file.Path;
+import java.util.Objects;
 import com.sun.net.httpserver.HttpHandler;
 import org.model.RecordType;
 import org.model.UserAccount;
@@ -21,13 +24,23 @@ public class PageHandler implements HttpHandler {
     private final EditHandler edits;
     private final MessageWebHandler messaging;
     private final MissionBriefHandler missionBriefs;
+    private final AgentPortraitStore portraits;
+    private final AgentPortraitHandler portraitHandler;
 
     // messaging may be null, in which case /messages pages are not found.
     public PageHandler(AppController controller, SessionManager sessions, MessageWebHandler messaging) {
+        this(controller, sessions, messaging,
+                new AgentPortraitStore(Path.of("data", "portraits")));
+    }
+
+    public PageHandler(AppController controller, SessionManager sessions, MessageWebHandler messaging,
+                       AgentPortraitStore portraits) {
         if (controller == null || sessions == null) {
             throw new IllegalArgumentException("Arguments cannot be null.");
         }
 
+        this.portraits = Objects.requireNonNull(portraits);
+        this.portraitHandler = new AgentPortraitHandler(controller, portraits, this::unreadCount);
         this.controller = controller;
         this.sessions = sessions;
         this.edits = new EditHandler(controller, this::unreadCount);
@@ -45,6 +58,11 @@ public class PageHandler implements HttpHandler {
         }
 
         String path = exchange.getRequestURI().getPath();
+
+        if (AgentPortraitHandler.agentId(path) != null) {
+            portraitHandler.handle(exchange, user);
+            return;
+        }
 
         if (MissionBriefDownloadHandler.missionId(path) != null) {
             new MissionBriefDownloadHandler(controller).handle(exchange, user);
@@ -159,6 +177,12 @@ public class PageHandler implements HttpHandler {
         body += org.view.RelatedRecordView.links(controller.relatedRecords(type, id));
         if (type == RecordType.AGENT) {
             body += org.view.MissionHistoryView.section(controller.missionHistory(id));
+            if (portraits.exists(id)) {
+                body += "<p><img src=\"/agents/" + id + "/portrait\" alt=\"Agent portrait\" width=\"240\"></p>";
+            }
+            if (controller.canEdit(user)) {
+                body += "<p><a href=\"/agents/" + id + "/portrait/edit\">Upload or replace portrait</a></p>";
+            }
         }
         if (controller.canEdit(user)) {
             body += "<p><a href=\"/" + segment + "/" + id + "/edit\">Edit " + type.getSingular() + "</a></p>\n";

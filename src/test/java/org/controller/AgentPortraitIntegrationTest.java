@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /** Real HTTP, sessions, SQLite agent identity and disk portrait integration. */
-@org.junit.jupiter.api.Disabled("Acceptance contract pending implementation")
 class AgentPortraitIntegrationTest {
     @TempDir Path directory;
     private final HttpClient client = HttpClient.newHttpClient();
