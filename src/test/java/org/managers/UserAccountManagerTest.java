@@ -241,4 +241,16 @@ class UserAccountManagerTest {
         assertThrows(IllegalStateException.class, () -> manager.createFirstUser("fresh", "Alpha1"));
         verify(fileHandler).deleteFile("credentials-6672657368.cip");
     }
+
+    @Test
+    void roleUpdatesDelegateAndCaseVariantProvisioningDoesNotWriteFiles() {
+        assertThrows(IllegalArgumentException.class, () -> manager.setUserAdmin("Bad!", true));
+        when(store.setAdmin("ghost", true)).thenReturn(true);
+        assertTrue(manager.setUserAdmin("ghost", true));
+        verify(store).setAdmin("ghost", true);
+        when(store.getUsers()).thenReturn(List.of(new UserAccount("Ghost", false)));
+        assertThrows(IllegalArgumentException.class, () -> manager.createUser("ghost", false));
+        verify(store, never()).addUser(any());
+        verifyNoInteractions(fileHandler, cipher);
+    }
 }

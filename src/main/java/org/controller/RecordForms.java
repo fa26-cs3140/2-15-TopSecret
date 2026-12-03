@@ -6,6 +6,7 @@ import org.view.FormField;
 import org.view.FormField.Kind;
 
 import java.util.List;
+import java.util.Map;
 
 // The fields shown on each record type's create/edit form, in display order.
 // Field names are the keys used in form submissions and in AppController's value maps.
@@ -38,8 +39,10 @@ public final class RecordForms {
                     new FormField("facilityId", "Facility ID", Kind.NUMBER, true),
                     new FormField("briefIds", "Brief IDs (comma separated)", Kind.ID_LIST, false),
                     new FormField("agentIds", "Agent IDs (comma separated)", Kind.ID_LIST, false),
-                    new FormField("ruleId", "Rule ID", Kind.NUMBER, true),
-                    new FormField("active", "Active", Kind.CHECKBOX, false));
+                    new FormField("ruleId", "Mission rules", Kind.SELECT, true, List.of("1", "2"),
+                            Map.of("1", "Moscow Rules", "2", "London Rules")),
+                    new FormField("active", "Mission status", Kind.SELECT, true, List.of("true", "false"),
+                            Map.of("true", "Active", "false", "Inactive")));
         };
     }
 }

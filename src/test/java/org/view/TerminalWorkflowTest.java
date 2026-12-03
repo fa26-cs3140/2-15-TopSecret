@@ -163,6 +163,21 @@ class TerminalWorkflowTest {
         }
     }
 
+
+    @Test
+    void administratorCanToggleAMissionAfterInvalidSelections() {
+        var mission = new Mission(7, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true);
+        when(facilities.getRecords("id", "%")).thenReturn(List.of(new Facility(1, "HQ", "HQ")));
+        when(missions.getRecords("id", "%")).thenReturn(List.of(mission));
+        when(missions.getRecords("id", "7")).thenReturn(List.of(mission));
+        when(missions.updateRecord("id", "7", "active", "0")).thenReturn(true);
+        ui("4\n4\nbad\n99\n7\n0\n0\n").run();
+        verify(missions).updateRecord("id", "7", "active", "0");
+        assertTrue(output.toString().contains("Invalid input"));
+        assertTrue(output.toString().contains("Invalid mission selected"));
+        assertTrue(output.toString().contains("Set active status"));
+    }
+
     private AgencyInterface ui(String input) {
         when(accounts.getUser("admin")).thenReturn(admin);
         return new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, admin,

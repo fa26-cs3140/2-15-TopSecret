@@ -335,7 +335,7 @@ public class AppController {
     private boolean active(Map<String, String> v) {
         // because the strings are constant, we can just check against a literal here
 
-        return "true".equalsIgnoreCase(v.get("active"));
+        return "true".equalsIgnoreCase(v.get("active")) || "1".equals(v.get("active"));
     }
 
     // Rule ID from the form

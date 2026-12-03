@@ -43,4 +43,16 @@ class FormFieldTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new FormField("title", "Title", FormField.Kind.TEXT, true, List.of("Active")));
     }
+
+    @Test
+    void selectorLabelsKeepStableValuesAndRejectUnknownMappings() {
+        var field = new FormField("ruleId", "Rules", FormField.Kind.SELECT, true,
+                List.of("1", "2"), java.util.Map.of("1", "Moscow Rules", "2", "London Rules"));
+        assertEquals("Moscow Rules", field.optionLabels().get("1"));
+        String html = FormView.form("/missions/new", List.of(field), java.util.Map.of("ruleId", "2"), null);
+        assertTrue(html.contains("value=\"2\" selected>London Rules"));
+        assertFalse(html.contains("value=\"London Rules\""));
+        assertThrows(IllegalArgumentException.class, () -> new FormField("x", "X", FormField.Kind.SELECT,
+                true, List.of("1"), java.util.Map.of("2", "Unknown")));
+    }
 }

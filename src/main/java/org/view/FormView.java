@@ -62,7 +62,8 @@ public final class FormView {
         for (String option : field.options()) {
             String safe = HtmlPage.escape(option);
             html.append("<option value=\"").append(safe).append("\"")
-                .append(option.equals(value) ? " selected" : "").append(">").append(safe).append("</option>\n");
+                .append(option.equals(value) ? " selected" : "").append(">")
+                .append(HtmlPage.escape(field.optionLabels().getOrDefault(option, option))).append("</option>\n");
         }
         return html.append("</select>").toString();
     }

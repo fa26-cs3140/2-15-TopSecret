@@ -49,7 +49,7 @@ class RecordFormsTest {
     @Test
     void missionFormAllowsNoBriefsOrAgents() {
         assertEquals(List.of("title", "facilityId", "briefIds", "agentIds", "ruleId", "active"), names(RecordType.MISSION));
-        assertEquals(List.of("title", "facilityId", "ruleId"), required(RecordType.MISSION));
+        assertEquals(List.of("title", "facilityId", "ruleId", "active"), required(RecordType.MISSION));
     }
 
     @Test
@@ -57,8 +57,8 @@ class RecordFormsTest {
         assertEquals(FormField.Kind.DATE, RecordForms.fieldsFor(RecordType.BRIEF).get(1).kind());
         assertEquals(FormField.Kind.NUMBER, RecordForms.fieldsFor(RecordType.AGENT).get(4).kind());
         assertEquals(FormField.Kind.ID_LIST, RecordForms.fieldsFor(RecordType.MISSION).get(2).kind());
-        assertEquals(FormField.Kind.NUMBER, RecordForms.fieldsFor(RecordType.MISSION).get(4).kind());
-        assertEquals(FormField.Kind.CHECKBOX, RecordForms.fieldsFor(RecordType.MISSION).get(5).kind());
+        assertEquals(FormField.Kind.SELECT, RecordForms.fieldsFor(RecordType.MISSION).get(4).kind());
+        assertEquals(FormField.Kind.SELECT, RecordForms.fieldsFor(RecordType.MISSION).get(5).kind());
     }
 
     @Test

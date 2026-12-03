@@ -63,4 +63,16 @@ public class MissionTest {
         assertThrows(IllegalArgumentException.class, 
                 () -> new Mission(1, "Test", new int[] {1, 2, 3}, new int[] {3, 5, 6}, 2, 100, true));
     }
+
+    @Test
+    void activityCanBeChangedAndRuleIdentifiersRemainValid() {
+        assertNotNull(new MissionRuleId());
+        assertTrue(MissionRuleId.validateID(MissionRuleId.MOSCOW));
+        assertFalse(MissionRuleId.validateID(0));
+        Mission mission = new Mission(1, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true);
+        mission.setActive(false);
+        assertFalse(mission.isActive());
+        mission.setActive(true);
+        assertTrue(mission.isActive());
+    }
 }

@@ -12,7 +12,6 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@org.junit.jupiter.api.Disabled("Acceptance contract pending implementation")
 class MissionActivityIntegrationTest {
     @TempDir Path directory;
 

@@ -481,7 +481,7 @@ public class AgencyInterface {
     private boolean missionToggleActive()
     {
         output.println(this.SEPARATOR);
-        if (mManager.getRecords("id", "1").size() == 0)
+        if (mManager.getRecords("id", "%").isEmpty())
         {
             output.println("No available missions.");
             return false;

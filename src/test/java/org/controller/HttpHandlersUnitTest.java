@@ -212,4 +212,22 @@ class HttpHandlersUnitTest {
         }
     }
 
+
+    @Test
+    void auditFiltersUseSessionIdentityAndRejectUnknownSortOrder() throws Exception {
+        var controller = mock(AppController.class);
+        var sessions = mock(SessionManager.class);
+        when(sessions.getUser("token")).thenReturn(admin);
+        when(controller.auditLog(admin, "ghost", true)).thenReturn("Entry");
+        var handler = new PageHandler(controller, sessions, null);
+        var valid = request("GET", "/audit?user=ghost&sort=desc", "");
+        valid.getRequestHeaders().set("Cookie", "session=token");
+        handler.handle(valid);
+        verify(controller).auditLog(admin, "ghost", true);
+        assertTrue(body(valid).contains("Entry"));
+        var invalid = request("GET", "/audit?sort=drop", "");
+        invalid.getRequestHeaders().set("Cookie", "session=token");
+        handler.handle(invalid);
+        verify(invalid).sendResponseHeaders(eq(400), anyLong());
+    }
 }

@@ -510,6 +510,7 @@ class AuditedWebRecordsIntegrationTest {
     }
 
     private int create(String segment, Map<String, String> values) throws Exception {
+        values = withMissionStatus(segment, values);
         HttpResponse<String> response = post("/" + segment + "/new", values, cookie);
         assertEquals(303, response.statusCode(), response.body());
         return Integer.parseInt(response.headers().firstValue("Location").orElseThrow().replace("/" + segment + "/", ""));
@@ -518,6 +519,7 @@ class AuditedWebRecordsIntegrationTest {
     private void edit(String segment, int id, Map<String, String> values) throws Exception {
         HttpResponse<String> form = get("/" + segment + "/" + id + "/edit", cookie);
         assertEquals(200, form.statusCode());
+        values = withMissionStatus(segment, values);
         HttpResponse<String> response = post("/" + segment + "/" + id + "/edit", values, cookie);
         assertEquals(303, response.statusCode(), response.body());
     }
@@ -546,5 +548,12 @@ class AuditedWebRecordsIntegrationTest {
             request.header("Cookie", cookie);
         }
         return request;
+    }
+
+    private static Map<String, String> withMissionStatus(String segment, Map<String, String> values) {
+        if (!segment.equals("missions")) return values;
+        var complete = new java.util.HashMap<>(values);
+        complete.putIfAbsent("active", "true");
+        return complete;
     }
 }
