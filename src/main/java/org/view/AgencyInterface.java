@@ -511,8 +511,11 @@ public class AgencyInterface {
 
         // By this point we can be certain there is at least 1 mission in ms
         Mission m = ms.get(0);
-        mManager.updateRecord("id", String.valueOf(m.getId()), 
-                              "active", String.valueOf(m.isActive() ? 0 : 1)); // inverts isActive
+        if (!Boolean.TRUE.equals(mManager.updateRecord("id", String.valueOf(m.getId()),
+                "active", String.valueOf(m.isActive() ? 0 : 1)))) {
+            output.println("Unable to change mission status. Refresh the mission and try again.");
+            return false;
+        }
         String activeStatus = !m.isActive() ? "TRUE" : "FALSE"; // checks inverse
         output.println("Set active status of mission \"%s\" to %s".formatted(m.getTitle(), activeStatus));
         return true; // Successful operation

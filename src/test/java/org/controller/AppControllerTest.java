@@ -549,4 +549,12 @@ class AppControllerTest {
                 anyString()
         );
     }
+    @Test
+    void malformedMissionActivityIsRejectedBeforeAnySave() {
+        when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(1, "HQ", "HQ", 1)));
+        assertThrows(IllegalArgumentException.class, () -> controller.createRecord(RecordType.MISSION,
+                Map.of("title", "Recon", "facilityId", "1", "ruleId", "1", "active", "garbage"), admin));
+        verifyNoInteractions(changes);
+    }
+
 }

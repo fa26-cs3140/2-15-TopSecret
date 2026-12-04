@@ -333,9 +333,14 @@ public class AppController {
     }
 
     private boolean active(Map<String, String> v) {
-        // because the strings are constant, we can just check against a literal here
-
-        return "true".equalsIgnoreCase(v.get("active")) || "1".equals(v.get("active"));
+        String value = v.get("active");
+        if ("true".equalsIgnoreCase(value) || "1".equals(value)) {
+            return true;
+        }
+        if ("false".equalsIgnoreCase(value) || "0".equals(value)) {
+            return false;
+        }
+        throw new IllegalArgumentException("Mission status must be Active or Inactive.");
     }
 
     // Rule ID from the form

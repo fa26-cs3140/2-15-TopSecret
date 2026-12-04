@@ -183,4 +183,16 @@ class TerminalWorkflowTest {
         return new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, admin,
                 new Scanner(input), new PrintStream(output), changes);
     }
+    @Test
+    void missionToggleReportsFailedWritesWithoutClaimingSuccess() {
+        var mission = new Mission(7, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true);
+        when(facilities.getRecords("id", "%")).thenReturn(List.of(new Facility(1, "HQ", "HQ")));
+        when(missions.getRecords("id", "%")).thenReturn(List.of(mission));
+        when(missions.getRecords("id", "7")).thenReturn(List.of(mission));
+        when(missions.updateRecord("id", "7", "active", "0")).thenReturn(false);
+        ui("4\n4\n7\n0\n0\n").run();
+        assertTrue(output.toString().contains("Unable to change mission status"));
+        assertFalse(output.toString().contains("Set active status"));
+    }
+
 }

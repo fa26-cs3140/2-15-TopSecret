@@ -188,9 +188,15 @@ public class FacilityManager extends IDatabaseManager<Facility>
         if (cleaned.isBlank()) {
             return null;
         }
-        return getCountries().stream()
-                .filter(country -> normalizeCountryName(country.getName()).contains(cleaned))
-                .findFirst().orElse(null);
+        List<Country> countries = getCountries();
+        List<Country> exact = countries.stream()
+                .filter(country -> normalizeCountryName(country.getName()).equals(cleaned)).toList();
+        if (!exact.isEmpty()) {
+            return exact.size() == 1 ? exact.getFirst() : null;
+        }
+        List<Country> partial = countries.stream()
+                .filter(country -> normalizeCountryName(country.getName()).contains(cleaned)).toList();
+        return partial.size() == 1 ? partial.getFirst() : null;
     }
 
     private static String normalizeCountryName(String name) {
