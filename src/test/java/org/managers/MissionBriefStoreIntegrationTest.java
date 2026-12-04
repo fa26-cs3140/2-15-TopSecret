@@ -11,7 +11,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled("HW8 Week 2: mission-linked brief transaction")
 class MissionBriefStoreIntegrationTest {
     @TempDir Path directory;
 

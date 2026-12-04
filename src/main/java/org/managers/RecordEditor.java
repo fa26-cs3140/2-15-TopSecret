@@ -59,6 +59,14 @@ public final class RecordEditor<T> {
         return store.createAll(List.copyOf(records), event);
     }
 
+    public int createLinkedBrief(UserAccount actor, T record, int missionId) {
+        AuditEvent event = authorize(actor, "CREATE");
+        if (missionId <= 0) {
+            throw new IllegalArgumentException("Mission ID must be positive.");
+        }
+        return store.createLinkedBrief(Objects.requireNonNull(record), missionId, event);
+    }
+
     public boolean update(UserAccount actor, T record) {
         AuditEvent event = authorize(actor, "UPDATE");
         int id = recordId.applyAsInt(Objects.requireNonNull(record));
