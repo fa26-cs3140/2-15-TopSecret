@@ -1,8 +1,8 @@
-# Team D: HW8 mission briefs and message indicators
+# Team D: HW8 mission briefs, message indicators and agent portraits
 
-Team D owns features c and d. The feature branch is
-`team-d-hw8-mission-briefs-notifications`, based on NewDatabaseManagerRefactor
-`69f02ac`. Team B owns g/h; its completed implementation and tests are integrated.
+Team D owns features c, d and i. The feature branch is
+`team-d-hw8-agent-portraits`, based on NewDatabaseManagerRefactor
+`6e61ddf`. Team B owns g/h; its completed implementation and tests are integrated.
 
 - [HW8 plan and backlog](hw8/PLAN.md)
 - [HW8 c/d design and wireframes](hw8/DESIGN.md)
@@ -150,9 +150,15 @@ closed in messaging; the recipient privacy guard is preserved.
 ## Tests and remaining work
 
 Run `./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport`.
-See VERIFICATION.md for measured results. Every new c/d method is covered in both
-reports. Both full-suite and unit-task method coverage are 100%; no tests are disabled.
-Mission history and agent status are integrated. Other unimplemented HW8 features
-are identified in DELIVERABLES.md; coverage does not establish their completion.
-Each teammate must run their own system test. Method coverage is not a guarantee
-that every possible bug has been found.
+See VERIFICATION.md for measured results: 618 passing tests, zero skips/failures,
+and 564/564 methods covered in both complete-suite and unit reports. Features
+ a/b/e/f/g/h are integrated with c/d/i. Each teammate must run a personal system
+test, and the merged submission commit should be retested. Method coverage is
+not a guarantee that every possible bug has been found.
+
+## Agent portraits (HW8 i)
+
+Administrators upload PNG/JPEG portraits from an agent detail page. Images are
+validated, normalized to PNG and atomically stored under data/portraits by agent
+ID. Authenticated users can view them. No database column or JavaScript is added.
+See [design](hw8/portraits/DESIGN.md) and [current verification](hw8/portraits/VERIFICATION.md).

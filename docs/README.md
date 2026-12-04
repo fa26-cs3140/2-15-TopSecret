@@ -23,3 +23,5 @@ message inbox/compose/detail and unread transition, audit log, and terminal flow
 Agent status/history wireframes describe the integrated g/h implementation.
 The schema includes agent_mission_history and persisted agent status.
 Superseded documentation remains available in Git history.
+
+- [Agent portraits: design, storage and current tests](team-d/hw8/portraits/DESIGN.md)

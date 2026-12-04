@@ -9,12 +9,16 @@ Agent stores its ID, name, birth/death dates, optional notes, facilityId, and st
 (Active, Inactive or Dead; an agent with a date of death must be Dead).
 Facility stores its ID, name, abbreviation, and countryId.
 Country stores its ID, editable name, and currently assigned facilities.
-Mission stores its ID, title, brief IDs, agent IDs, and facilityId.
+Mission stores its ID, title, brief IDs, agent IDs, facilityId, ruleId
+(Moscow Rules or London Rules), and active (Active or Inactive).
 Mission assignments are persisted in j_mission_briefs and j_mission_agents.
 Only Active agents can be assigned. An agent who becomes Inactive or Dead leaves every mission.
 agent_mission_history (agentId, missionId) keeps every mission an agent has ever been assigned to;
 j_mission_agents keeps only the current assignments.
-The current application supports an empty assignment list.
+The current application supports an empty assignment list. Inactive missions
+cannot have current agents but can receive briefs. Database guards reject new
+assignments to inactive missions; status changes remove current assignments and
+preserve history. Old missions migrate to Moscow Rules and Active by default.
 
 BriefManager, AgentManager, FacilityManager, and MissionManager load these
 records. RecordEditor and SqliteRecordStore save complete web edits and their
@@ -36,7 +40,8 @@ the web server process, with a 30-minute inactivity limit.
 FacilityManager seeds countries once from the Countries enum and migrates old
 facilities by adding country_id. Existing unassigned records remain unassigned
 until edited. Country names, links, and forms use the persisted country table.
-Country renames are reflected dynamically at assigned facilities.
+Country renames are reflected dynamically at assigned facilities. Name lookup
+prefers a unique exact match; a partial name is accepted only when unambiguous.
 
 Message stores sender username, recipient agent ID/name, body, sent time, and
 persistent read state in agent_messages. AuthenticatedMessageService restricts reads
@@ -51,3 +56,7 @@ Brief, mission junction, CREATE/BRIEF and UPDATE/MISSION audit commit together.
 HW8 d: MessageService.unreadCount queries only the authenticated recipient's
 persisted unread messages at web page/terminal menu render time. It does not
 open messages or mark them read. No new table is introduced by these features.
+
+HW8 i: AgentPortraitStore stores normalized PNG files by existing agent ID under
+data/portraits. AgentPortraitHandler and PortraitUpload handle authenticated
+viewing/admin multipart replacement. No portrait field, BLOB, or table is added.

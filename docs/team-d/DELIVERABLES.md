@@ -1,42 +1,30 @@
-# HW8 Team D deliverables and handoff
+# HW8 deliverables and submission handoff
 
-Team D owns c (mission-scoped brief creation) and d (new-message indicator).
-Shared base: NewDatabaseManagerRefactor 69f02ac. This feature branch must be
-reviewed/merged before its results describe the submission branch.
+Team D: c mission-scoped brief creation, d new-message indicator, i disk portraits.
+Integrated shared base: NewDatabaseManagerRefactor 6e61ddf.
 
-- Week 1: scoped backlog, design/class/ERD/wireframe relationships, persistence
-  and unread-service contracts, and draft acceptance tests.
-- Week 2: validated mission form, terminal prompt, atomic content/link/audit,
-  recipient-only persistent unread indicators, regression/concurrency/system
-  tests, current documentation and PDFs.
-- Passwords remain in ciphered files. No table is added by c/d; existing
-  j_mission_briefs and agent_messages read state are reused.
-- Roster includes all supplied computing IDs and GitHub names.
-- Frequent focused commits preserve teammate history and code.
+| Checklist | Current evidence |
+| --- | --- |
+| Class UML | Shared and Team D PDFs regenerated from compiled declarations and reviewed relationships |
+| ERD | Shared and Team D PDFs cover eleven actual tables; no column details in ERDs; disk portraits explained separately |
+| Wireframes | Shared, agent and Team D PDFs cover mission rules/status, linked briefs, notices, audit filter/sort, JSON, status/history, portraits |
+| Other documentation | Current run instructions, schema notes, ownership, validation evidence and limits; superseded version PDFs absent |
+| Tests/coverage | 618 pass, zero skips/failures; unit/integration separate; both method reports 564/564 (100%) |
+| Features | a/b/c/d/e/f/g/h/i present in combined source and exercised |
+| Contribution/commits | Focused feature commits preserve teammates' history; personal contribution grading remains a course decision |
+| Individual system test | This run verifies the packaged app; every member must personally repeat a system test/check-in |
 
-## Team handoff
+Ownership: Zaid a/b, Mike e/f, Dillon g/h, Vrisag c/d/i. Supporting shared fixes
+include mission migration/inactive-assignment safety, readable selectors and
+regressions; details are in WORK-PLAN.md. No teammate feature was removed.
 
-Dillon: g/h is integrated and tested. Agent status/history and all formerly
-pending tests are enabled. The schema/ERD includes agent_mission_history.
-A controller unit regression now verifies nonempty current/past history labels;
-full-suite and unit-task method coverage both meet 100%.
+Passwords stay ciphered in per-user files. Portrait PNG files are Git-ignored
+under data/portraits; back them up alongside SQLite and credentials. No portrait
+schema field is added. Audit filter input is handled as data, not SQL syntax.
+JSON export is authenticated and limited to the selected mission's briefs.
 
-Feature a/b owner: the c flow appends a brief without changing mission rules,
-status, or agent assignments. It must remain available for inactive missions.
-Preserve createLinkedBrief's atomic link/audit boundary when changing mission
-persistence, and rerun MissionBriefNotificationsIntegrationTest after merging.
-
-Messaging/portrait/audit owners: c/d preserves existing messaging privacy and
-read flags, styling, and record forms. Shared edit forms accept an unread-count
-supplier; keep it when merging new forms. No browser JavaScript is added.
-
-Features a/b/e/f/i owners: the fetched shared code does not yet implement
-mission rules/status selectors, audit user/date controls, mission brief JSON
-export, or portrait upload/display. Coordinate their implementation and update
-shared diagrams/schema/wireframes when those features change the system.
-
-All members: merge/retest the integrated submission branch and personally run
-the built application. Shared wireframes describe the current implemented
-branch, including completed g/h. New feature changes need corresponding
-documentation updates before submission. Do not interpret the Team D success as completion of all
-nine HW8 features. See VERIFICATION.md for exact results and limitations.
+Before submission: review/merge this branch, rerun tests/build and coverage on the
+exact submission commit, and confirm every member's personal system test. The country lookup, terminal toggle feedback and malformed-status findings are
+fixed. A prior account-flow requirement question is recorded in VERIFICATION.md. Passing tests and
+method coverage do not prove the absence of every bug or guarantee a grade.
+See VERIFICATION.md and hw8/portraits/VERIFICATION.md for exact measured checks.

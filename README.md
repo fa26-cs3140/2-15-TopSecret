@@ -25,7 +25,7 @@ The web view listens at http://localhost:3002/. Accounts must already exist.
 Use `java -jar build/libs/TopSecret.jar -h` for command-line help.
 The browser login uses session cookies. The server expires a token after 30
 minutes of inactivity and refreshes activity on an authenticated request.
-Administrators can create and edit records over the web. Each content change and
+Administrators can create and edit records over the web. Controller-backed content creation/editing and
 its audit entry commit together. Detail pages link to related agency records. Countries are listed at /countries
 and terminal option 13. Facilities require a Country ID selected from that list.
 Country names can be edited and appear dynamically at related facilities.
@@ -94,7 +94,7 @@ The current [system UML](docs/HW8-ClassDiagram.pdf),
 [shared wireframes](docs/HW8-Wireframes.pdf),
 [HW8 agent wireframes](docs/HW8-AgentWireframes.pdf), and
 [physical schema notes](docs/team-d/DESIGN.md#physical-schema-notes-separate-from-the-erd)
-cover the integrated version. The diagrams describe the combined c/d and g/h implementation. Passwords are ciphered in per-user files;
+cover the integrated version. The diagrams describe the combined a-i implementation. Passwords are ciphered in per-user files;
 SQLite stores account metadata and audit/content/message records.
 See the [final checklist and teammate handoff](docs/team-d/DELIVERABLES.md)
 for the remaining owner-specific documentation and carry-over questions.
@@ -111,7 +111,17 @@ or terminal main menu after delivery. Only the matching recipient sees it;
 opening a message clears its unread flag. No JavaScript is used.
 
 See [current Team D HW8 design](docs/team-d/hw8/DESIGN.md) and
-[verification/handoffs](docs/team-d/VERIFICATION.md). Team B's agent status and mission history (g/h) are integrated. Mission rules/status
-(a/b), audit filtering/sorting (e), JSON brief export (f), and portraits (i) are
-not present in this branch and remain with their feature owners. See the
-[team handoff](docs/team-d/DELIVERABLES.md) before claiming all HW8 requirements.
+[verification/handoffs](docs/team-d/VERIFICATION.md). Team B's agent status/history, Team A's mission rules/status, and Team C's audit
+filters/JSON downloads are integrated with portraits. The complete suite passes
+618 tests and both method reports cover 564/564 methods (100%); see the
+[verification](docs/team-d/VERIFICATION.md) for evidence and remaining personal checks.
+
+## Agent portraits (HW8 i)
+
+On an agent detail page, administrators choose **Upload or replace portrait**,
+select a PNG/JPEG file, and save. All logged-in users can view the stored portrait.
+Images are limited to 2 MiB, four million pixels, and 4096 pixels per side. Invalid
+replacements preserve the previous image. Images are normalized to PNG and stored
+as `data/portraits/<agent-id>.png`, outside SQLite; include that directory in backups.
+The browser form uses ordinary multipart upload without JavaScript. Runtime
+portraits are ignored by Git. See [portrait design](docs/team-d/hw8/portraits/DESIGN.md).

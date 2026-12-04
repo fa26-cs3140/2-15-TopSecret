@@ -1,8 +1,9 @@
-# Current HW8 model, mission brief, and notification design
+# Current HW8 model, mission brief, notification and portrait design
 
 ## Class diagram
 
-Updated for integrated HW8 c/d and g/h on 2026-12-07, based on shared commit `69f02ac`.
+Updated for HW8 c/d/i on 2026-12-08, based on shared commit `6e61ddf`, verified source `34d49c3`.
+Current portrait validation is in hw8/portraits/VERIFICATION.md.
 This is Team D's scope; gray external boundaries in the PDF are maintained by
 other roles. The whole-system class PDF is a separate shared deliverable.
 
@@ -289,83 +290,73 @@ CREATE TABLE agent_messages (
     sender_username TEXT NOT NULL REFERENCES users(username),
     recipient_agent_id INTEGER NOT NULL REFERENCES agents(id),
     recipient_name TEXT NOT NULL COLLATE NOCASE CHECK(length(trim(recipient_name)) > 0),
-    body TEXT NOT NULL CHECK(length(trim(body, char(9) || char(10) || char(13) || ' ')) > 0),
+    body TEXT NOT NULL CHECK(length(trim(body,
+    char(9) || char(10) || char(13) || ' ')) > 0),
     sent_at TEXT NOT NULL,
-    is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0, 1))
+    is_read INTEGER NOT NULL DEFAULT 0 CHECK(is_read IN (0,
+    1))
 );
-
-CREATE TABLE agents (
-    id INTEGER PRIMARY KEY,
+CREATE TABLE agent_mission_history (agentId INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    missionId INTEGER NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+    PRIMARY KEY (agentId,
+    missionId));
+CREATE TABLE agents (id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
     dateOfBirth DATE NOT NULL,
     dateOfDeath DATE,
     notes TEXT,
     facilityId INTEGER,
     status TEXT,
-    FOREIGN KEY (facilityId) REFERENCES facilities (id)
-);
-
-CREATE TABLE agent_mission_history (
-    agentId INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
-    missionId INTEGER NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
-    PRIMARY KEY (agentId, missionId)
-);
-
-CREATE TABLE audit_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    FOREIGN KEY (facilityId) REFERENCES facilities (id) );
+CREATE TABLE audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL REFERENCES users(username),
     action TEXT NOT NULL,
     content_type TEXT NOT NULL,
     content_identifier TEXT NOT NULL,
-    accessed_at TEXT NOT NULL
-);
-
-CREATE TABLE briefs (
-    id INTEGER PRIMARY KEY,
+    accessed_at TEXT NOT NULL);
+CREATE TABLE briefs (id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,
     date DATE NOT NULL,
     text TEXT NOT NULL,
-    mission_id INTEGER UNIQUE
-);
-
-CREATE TABLE countries (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
-
-CREATE TABLE facilities (
-    id INTEGER PRIMARY KEY,
+    mission_id INTEGER UNIQUE);
+CREATE TABLE countries (id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL);
+CREATE TABLE facilities (id INTEGER PRIMARY KEY,
     name TEXT NOT NULL,
     abbreviation TEXT NOT NULL,
     country_id INTEGER REFERENCES countries(id),
-    mission_id INTEGER
-);
-
+    mission_id INTEGER);
 CREATE TABLE j_mission_agents
 (
 missionId INTEGER,
 agentId INTEGER,
-PRIMARY KEY (missionId, agentId),
+PRIMARY KEY (missionId,
+    agentId),
 FOREIGN KEY (missionId) REFERENCES missions(id) ON DELETE CASCADE,
 FOREIGN KEY (agentId) REFERENCES agents(id) ON DELETE CASCADE
 );
-
 CREATE TABLE j_mission_briefs
 (
 missionId INTEGER,
 briefId INTEGER,
-PRIMARY KEY (missionId, briefId),
+PRIMARY KEY (missionId,
+    briefId),
 FOREIGN KEY (missionId) REFERENCES missions(id) ON DELETE CASCADE,
 FOREIGN KEY (briefId) REFERENCES briefs(id) ON DELETE CASCADE
 );
-
 CREATE TABLE missions
 (
  id INTEGER PRIMARY KEY,
  title TEXT NOT NULL,
  facilityId INTEGER NOT NULL,
+ ruleId INTEGER NOT NULL,
+ active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,
+    1)),
 
  CONSTRAINT fk_facility FOREIGN KEY (facilityId) REFERENCES facilities(id) ON DELETE CASCADE
 );
-
-CREATE TABLE users (username TEXT NOT NULL PRIMARY KEY, is_admin INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE users (username TEXT NOT NULL PRIMARY KEY,
+    is_admin INTEGER NOT NULL DEFAULT 0);
 
 ```
 
@@ -374,6 +365,13 @@ otherwise Active, preserving explicit existing values. MissionHistoryStore
 backfills current assignments on initialization. Mission writes record history
 in the same transaction; inactivating an agent removes current assignments while
 preserving that history. Only Active agents can be assigned through the controller.
+MissionManager migrates older missions by adding ruleId (Moscow Rules/1) and
+active (1) when missing, preserving existing IDs/content. Database triggers
+reject inserts/moves to inactive missions and remove current assignments when a
+mission becomes inactive or an agent becomes Inactive/Dead, preserving history.
+Legacy inactive assignments are reconciled on initialization. Inactive missions
+still accept briefs. FormField optionLabels maps stable submitted values to
+readable rule/status names; the old constructors remain supported.
 
 No passwords or session tokens are stored in these tables. Credential files are
 ciphered separately; web sessions and last-activity instants live in memory.
@@ -393,3 +391,10 @@ SQLite and the filesystem do not share a distributed transaction.
 The shared HTTP server uses a bounded worker pool so one incomplete form cannot
 block all clients; forms larger than 64 KiB are rejected. This is not a guarantee
 against exhausting every worker with stalled connections.
+
+## Disk portraits (HW8 i)
+
+See [portrait class relationships, routes and storage design](hw8/portraits/DESIGN.md).
+Portraits are normalized PNG files in data/portraits keyed by agent ID. They add
+no SQLite table or column. The class diagram and portrait wireframe include the
+new store, multipart parser, HTTP handler and agent-detail link.

@@ -86,7 +86,11 @@ h. Mission history
 5. Backlog from code review
 ---------------------------
 
-Each item was checked in the code at the start of HW8. Owners are still to be agreed.
+Historical review backlog from the start of HW8, not a claim that all items
+remain open. Current integration status: a/b Zaid, e/f Mike, g/h Dillon, c/d/i
+Vrisag. test.txt and the outdated HtmlPage TODO are removed. The current test
+and coverage measurements are in docs/team-d/VERIFICATION.md. Country lookup and terminal toggle feedback are now fixed with regression tests.
+The prior account-flow requirement question remains recorded there.
 
   High
   1. Creating a user in the terminal also sets that user's password. HW5 says only the
@@ -104,7 +108,7 @@ Each item was checked in the code at the start of HW8. Owners are still to be ag
   7. HtmlPage has a missing space after Countries and an outdated TODO about missions.
   8. test.txt is still in the repository root.
 
-  Features: g and h are B's. The team still needs to confirm owners for a-f and i.
+  Features: g/h are B's; current a-i ownership is recorded above and in teams.txt.
 
 
 6. Refactoring, in priority order

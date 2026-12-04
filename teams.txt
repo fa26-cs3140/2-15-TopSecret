@@ -2,7 +2,7 @@ Homework 8 Team
 
 Team Member A
 Name: Zaid Al Falah
-Role: View styling, countries, and command-line help
+Role: Mission rules/status (HW8 a/b), view styling, countries, and command-line help
 Computing ID: krj3fe
 GitHub username: za-uv
 
@@ -14,12 +14,12 @@ GitHub username: dcow12
 
 Team Member C
 Name: Mike Ly
-Role: Web messaging center
+Role: Audit filtering and mission brief JSON export (HW8 e/f), web messaging center
 Computing ID: mch3jy
 GitHub username: ductrl
 
 Team Member D
 Name: Vrisag Desinani
-Role: Mission-scoped brief creation and new-message indicators (HW8 c/d)
+Role: Mission-scoped briefs, new-message indicators, and disk portraits (HW8 c/d/i)
 Computing ID: fae9xd
 GitHub username: VrisagDesinani
