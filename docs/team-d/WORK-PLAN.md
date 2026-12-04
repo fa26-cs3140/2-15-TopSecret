@@ -16,5 +16,6 @@ MessageService supplies unreadCount through the authenticated inbox.
 Team B g/h stubs remain outside this feature scope. Their 20 disabled tests and
 seven uncovered methods prevent a claim of overall 100% method coverage. The
 other HW8 feature owners must merge and verify their own implementations.
-Shared older wireframes are retained for their owners to update; Team D scoped
-PDFs and the shared class diagram are refreshed for this branch.
+Shared wireframes now cover the implemented HW8 branch, including c/d. The old
+HW7 wireframe is superseded and removed. Team B agent wireframes remain a
+clearly labelled plan until g/h is implemented.

@@ -81,7 +81,7 @@ an invalid row, reference, or audit failure rolls back the batch.
 
 The complete suite runs with `test`. The `unitTest` and `integrationTest`
 tasks also run separately. See the [Team D verification notes](docs/team-d/VERIFICATION.md)
-for the Homework 7 test results and remaining shared dependencies.
+for the Homework 8 test results and remaining shared dependencies.
 
 ## Documentation
 
@@ -91,7 +91,7 @@ schemas, the prioritized backlog, test evidence, and current design diagrams.
 Older Team D plans and duplicate diagrams were removed; Git retains their history.
 The current [system UML](docs/HW8-ClassDiagram.pdf),
 [entity-only ERD](docs/HW8-ERD.pdf),
-[shared wireframes](docs/HW7-Wireframe.pdf),
+[shared wireframes](docs/HW8-Wireframes.pdf),
 [HW8 agent wireframes](docs/HW8-AgentWireframes.pdf), and
 [physical schema notes](docs/team-d/DESIGN.md#physical-schema-notes-separate-from-the-erd)
 cover the integrated version. The HW8 diagrams also mark planned changes. Passwords are ciphered in per-user files;

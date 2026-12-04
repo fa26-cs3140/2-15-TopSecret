@@ -32,6 +32,7 @@ read flags, styling, and record forms. Shared edit forms accept an unread-count
 supplier; keep it when merging new forms. No browser JavaScript is added.
 
 All members: merge/retest the integrated submission branch and personally run
-the built application. Shared older HW7 wireframes still need their owners'
-current replacements. Do not interpret the Team D success as completion of all
+the built application. Shared wireframes describe the current implemented
+branch; planned g/h wireframes must be checked against the completed
+implementation before submission. Do not interpret the Team D success as completion of all
 nine HW8 features. See VERIFICATION.md for exact results and limitations.
