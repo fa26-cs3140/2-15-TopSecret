@@ -1,86 +1,75 @@
-# Final Team D verification
+# HW8 Team D verification
 
-Checked on 2026-11-20 against shared snapshot `6af24d1` plus the final-unit-coverage test commits. The final documentation
-commit follows that source snapshot. Main is not the current submission branch.
-
-## Reproducible commands and measured results
+Verified 2026-12-04 against code commit 7d6ddb1, based on shared
+NewDatabaseManagerRefactor 4ecac55. Team D implements c/d; Team B g/h stubs
+remain outside this feature branch's implementation scope.
 
 ```sh
 ./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport
 ```
 
-Executed with Java 26 and the checked-in Gradle wrapper. Results:
-
-| Check | Result |
+| Check | Measured result |
 | --- | --- |
-| Complete suite | 517 passed; 0 failures, errors, or skipped tests |
-| Separate unit task | 413 passed |
-| Separate integration task | 104 passed |
+| Complete test task | 561 discovered: 541 passed, 20 existing g/h tests disabled |
+| Unit task | 436 discovered: 429 passed, 7 existing g/h tests disabled |
+| Integration task | 125 discovered: 112 passed, 13 existing g/h tests disabled |
+| Failures/errors | Zero in all three tasks |
 | Build and executable JAR | Passed |
-| Complete-suite method coverage | 475 / 475 = 100% |
-| Unit-task method coverage | 475 / 475 = 100% |
+| Complete-suite method coverage | 507/514 = 98.64% |
+| Unit-task method coverage | 507/514 = 98.64% |
+| New c/d methods | Covered in both reports |
 
-Reports: build/reports/tests/test/index.html,
-build/reports/jacoco/test/html/index.html, and
-build/reports/jacoco/jacocoUnitTestReport/html/index.html.
+The seven uncovered methods are MissionHistoryStore.createTable, record, and
+findForAgent; MissionHistoryEntry construction; MissionHistoryView.section;
+AssignmentRules.requireAssignable; and AppController.missionHistory. These are
+Team B's pre-existing g/h stubs. The 20 disabled tests are their draft tests,
+including the agent status form contract. No tests/methods were excluded or
+reclassified to improve coverage. This branch does not meet the whole-project
+100% target until that separate implementation is completed and verified.
 
-Both the complete-suite and unit-task reports now cover 475/475 methods (100%).
-The new tests isolate HTTP exchanges, controller/service dependencies, and JDBC
-using Mockito. No production methods or tests were excluded or reclassified to
-raise coverage. Existing legacy filename filters still classify some real SQLite
-class-pair tests under unitTest; the new unit tests do not open a server or SQLite.
-Method coverage is not branch coverage or a guarantee against every possible bug.
+## Unit evidence
 
-Mockito isolates service, account, persistence, and JDBC boundaries in tests
-including RecordEditorTest, RecordPersistenceUnitTest, RecordSearchTest,
-RecordRelationshipsTest, SessionManagerTest, and SessionTimeoutTest.
-Class-pair integration examples include AgencyInterfaceAuditLogManagerTest,
-AgencyInterfaceBriefManagerTest, and AgencyInterfaceMissionManagerTest.
-Additional HTTP/SQLite tests use the IntegrationTest suffix and run separately.
+MissionBriefHandlerTest uses mocked HTTP exchanges and AppController; controller,
+RecordEditor and JDBC tests verify referring ID, permissions, literal fields,
+bound parameters, generated ID, and both audit writes. UnreadIndicatorTest uses
+mocked account/message stores and checks only the authenticated recipient is
+queried and that no markAsRead call occurs. HtmlPage tests cover authenticated,
+empty and unavailable notification states. Existing account/session tests remain.
 
-## Functionality and regression evidence
+## Integration and adversarial evidence
 
-- All five web content types: create/edit, exact IDs, optional values, related
-  links, country assignment/rename, HTML escaping, administrator-only writes.
-- Atomic scalar, mission-junction, and audit writes; forced audit failures roll
-  back content. Events retain actor, action, content type, identifier, and UTC time.
-- Complete-file terminal imports: invalid late row, missing foreign key, and
-  rejected aggregate audit event leave no partial rows or CREATE events.
-  Successful imports persist each CREATE and the correct IMPORT count.
-- Apostrophes in terminal mission brief/agent selection preserve related IDs;
-  SQL-looking search values remain data and unknown columns are rejected.
-- Failed brief/agent storage reads fail explicitly rather than masquerading as
-  empty results. Existing mission read-error tests also pass.
-- First-account credential-write failure leaves no metadata and permits retry;
-  metadata failure attempts credential cleanup. Filesystem and SQLite are not
-  one distributed transaction, so a process crash is outside that guarantee.
-- Case-equivalent account insertion is rejected even across two store instances.
-  A deliberately seeded legacy ambiguous-account fixture still fails closed in
-  messaging; no privacy guard was removed.
-- Passwords remain in separate ciphered files; password replacement invalidates
-  the old value. SQLite account metadata has no password column.
-- Search covers agency text fields. Sessions refresh activity, expire at the
-  exact 30-minute idle boundary, reload roles, reject deleted accounts, and support
-  administrator terminal listing/revocation without refreshing listed sessions.
-- One unfinished login body does not block another visitor. Forms exceeding
-  64 KiB are rejected without login. The bounded pool can still be exhausted by
-  enough stalled clients; no unlimited-load guarantee is claimed.
+MissionBriefStoreIntegrationTest checks atomic record/link/audit and retained
+mission assignments. MissionBriefNotificationsIntegrationTest exercises:
 
-## Packaged system and adversarial checks
+- Actual GET form and POST redirect, exact path-derived mission ID, ignored forged
+  missionId field, escaped labels and preserved multiline text.
+- Anonymous/standard users, forged admin field, nonexistent/invalid mission URLs,
+  unsupported methods, invalid date, retained fields and no unintended writes.
+- Forced UPDATE/MISSION audit failure: new brief/link and prior CREATE audit all
+  roll back while the original mission assignments remain intact.
+- Twelve concurrent HTTP append requests: every brief remains linked exactly once,
+  original agents remain assigned, and all 24 write audit events persist.
+- Delivery after recipient login: next menu, record list/detail and message form
+  show the recipient's indicator. Other users and administrators do not receive it.
+- Forged recipient query parameters, unauthorized message opening, no read flag
+  changes from listing/notification, and count cleared by authorized reading.
+- Persisted unread state after server restart and count shown/cleared on the next
+  terminal menu; terminal mission view creates a linked brief through the same store.
 
-The rebuilt executable JAR passed a disposable-data workflow: first admin,
-terminal login, -web-admin, HTTP login, country creation/rename, facility
-assignment, both related links, persisted audit, terminal country search,
-live-token revocation, restart with no duplicate country seeds.
-The packaged -h option also passed, printing help and exiting without login.
+A concurrent test exposed nested-reader lock contention in MissionManager.
+The compatibility fix loads the mission and assignments through one connection,
+closes statements, binds lookup values, and preserves explicit storage failures.
+The regression and existing mission-manager tests pass.
 
-The external real-HTTP/SQLite harness was recompiled against the final JAR and
-passed 307 assertion checks, including 80 concurrent country writes and 120
-parallel completed login/read pairs. It exercises malformed inputs, forged roles,
-foreign-origin POSTs, recipient privacy including no admin override, persistent
-read indicators, escaping, exact timeout, revocation, and audit rollback.
-These checks are additional evidence, not part of the 517 Gradle test count.
+## Packaged system test
 
-Each teammate must personally confirm the assignment's individual system test.
-See DELIVERABLES.md for remaining owner-specific issues. No test run can certify
-that every possible bug has been found or guarantee a grade.
+The built TopSecret.jar was launched in a disposable directory with copied data,
+using real terminal bootstrap and login. It passed first admin/new user creation,
+-web startup, mission creation, scoped brief form/save, forged mission-field
+rejection, persisted junction/audit checks, standard-user denial, recipient-only
+new message indicator and read/clear. A separate terminal was logged in before a
+web delivery; its next main menu displayed the new-message count.
+
+Reports are under build/reports/tests and build/reports/jacoco. Temporary system
+harnesses/logs are outside the repository. Each other member must run their own
+system test. Method coverage and these tests do not guarantee absence of all bugs.

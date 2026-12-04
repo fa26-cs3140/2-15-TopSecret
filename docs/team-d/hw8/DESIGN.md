@@ -16,7 +16,7 @@ classDiagram
     SqliteMessageStore ..|> MessageStore
     AgencyInterface --> MessageController
     MessageController --> MessageService
-    HtmlPage ..> MessageWebHandler : rendered unread count
+    PageHandler ..> HtmlPage : renders with unread count
 ```
 
 MissionBriefHandler serves GET/POST `/missions/{id}/briefs/new`. The referring
