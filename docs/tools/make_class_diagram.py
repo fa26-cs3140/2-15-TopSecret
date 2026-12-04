@@ -123,6 +123,7 @@ def box(c):
 # Drawn overview: top-left corners on a 1350 x 820 canvas, placed so no line runs through another box.
 W, H = 120, 30
 POS = {
+    "MissionBriefHandler": (700, 355),
     "MessageWebHandler": (447, 34), "LaunchOptions": (707, 44), "RelatedRecordView": (180, 49),
     "ProgramControl": (717, 94), "MessageHtmlView": (132, 99), "MessageController": (422, 114), "MessageView":
     (22, 154), "SessionManager": (557, 169), "WebServer": (702, 174), "AgencyInterface": (162, 204),
@@ -153,6 +154,7 @@ EDGES = [  # (from, to, kind): inh = extends, real = implements, assoc = holds a
     ("WebServer", "LoginHandler", "dep"), ("WebServer", "PageHandler", "dep"), ("WebServer", "SessionManager", "assoc"),
     ("LoginHandler", "SessionManager", "assoc"), ("PageHandler", "SessionManager", "assoc"),
     ("PageHandler", "AppController", "assoc"), ("PageHandler", "EditHandler", "dep"),
+    ("PageHandler", "MissionBriefHandler", "assoc"), ("MissionBriefHandler", "AppController", "assoc"),
     ("EditHandler", "AppController", "assoc"), ("EditHandler", "RecordForms", "dep"),
     ("EditHandler", "FormView", "dep"), ("RecordForms", "FormField", "dep"), ("FormView", "FormField", "dep"),
     ("AgencyInterface", "AppController", "assoc"), ("AgencyInterface", "MessageController", "assoc"),

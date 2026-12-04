@@ -11,4 +11,7 @@ svg path, svg rect { stroke: #000; stroke-width: 1.4; } svg path { fill: none; }
 J_MISSION_AGENTS keeps only current assignments. AGENTS also gets a status column (Active, Inactive or Dead).</p>
 <p>0..1 means the foreign key may be empty in the database. Sessions and passwords are not stored in tables.
 Changes for other HW8 features are added by their owners.</p>
+<p>HW8 Team D c/d uses existing mission-brief links and message read state; no new
+entity is added. Creating a mission brief and appending its link share one audit
+transaction. Notification counts are derived per authenticated recipient.</p>
 </body></html>
