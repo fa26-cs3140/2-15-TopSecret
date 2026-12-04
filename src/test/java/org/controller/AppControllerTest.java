@@ -403,4 +403,18 @@ class AppControllerTest {
         verify(auditLog).log("agent_7", "READ", "MISSION", "7");
     }
 
+    @Test
+    void linkedBriefAuthorizesAndValidatesMissionBeforeCallingTheAtomicStore() {
+        var values = Map.of("title", "New", "date", "2026-12-04", "text", "  Body  ", "missionId", "99");
+        assertThrows(SecurityException.class, () -> controller.createMissionBrief(7, values, standard));
+        assertThrows(IllegalArgumentException.class, () -> controller.createMissionBrief(7, values, admin));
+        verifyNoInteractions(changes);
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+        when(changes.createLinkedBrief(any(), eq(7), any())).thenReturn(42);
+        assertEquals(42, controller.createMissionBrief(7, values, admin));
+        verify(changes).createLinkedBrief(argThat(record -> record instanceof Brief brief
+                && brief.getText().equals("  Body  ")), eq(7), argThat(event -> event.username().equals("pat")
+                && event.type() == RecordType.BRIEF && event.action().equals("CREATE")));
+    }
+
 }
