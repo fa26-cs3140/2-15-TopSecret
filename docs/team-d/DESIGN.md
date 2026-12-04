@@ -10,8 +10,10 @@ other roles. The whole-system class PDF is a separate shared deliverable.
 - [Entity/relationship diagram without column details](TeamD-ERD.pdf)
 - [Team D related-data, search, and session wireframes](TeamD-Wireframes.pdf)
 
-The Team D diagrams represent implemented behavior. Shared HW8 diagrams also
-show Team B planned g/h entities explicitly; those are not implemented by this branch.
+The Team D diagrams represent implemented behavior. The shared class diagram
+marks planned g/h dependencies; the shared ERD
+contains only the ten tables actually created by this branch. Team B plans its
+future history table separately; it must update the ERD when that table exists.
 See [HW8 c/d design](hw8/DESIGN.md) for the new workflow and persistence boundary.
 
 ```mermaid
@@ -39,12 +41,14 @@ classDiagram
         +importRecords(UserAccount, records) List~Integer~
         +create(UserAccount, record) int
         +update(UserAccount, record) boolean
+        +createLinkedBrief(UserAccount, record, int) int
     }
     class EditStore["RecordEditor.Store"] {
         <<interface>>
         +createAll(records, AuditEvent) List~Integer~
         +create(record, AuditEvent) int
         +update(id, record, AuditEvent) boolean
+        +createLinkedBrief(record, missionId, AuditEvent) int
     }
     class RecordImport {
         +read(RecordType, Path) List~Object~

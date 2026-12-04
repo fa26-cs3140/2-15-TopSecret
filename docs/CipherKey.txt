@@ -3,7 +3,7 @@ The CipherKey class is responsible for validating and storing the character mapp
 Responsibilities & requirements:
 
 * Accept the contents of the key file as a String.
-* Validate that the key contains exactly two lines of equal length.
+* Validate that the key contains two nonempty lines of equal length, allowing one trailing newline.
 * Verify that the characters in each line are unique.
 * Store the original and encrypted characters in separate arrays.
 * Handle invalid keys without terminating the program.
@@ -32,4 +32,3 @@ Methods:
 
     getCiphered(): char[]
     - Returns a copy of the encrypted character array.
-```

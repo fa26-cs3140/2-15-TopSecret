@@ -73,3 +73,19 @@ web delivery; its next main menu displayed the new-message count.
 Reports are under build/reports/tests and build/reports/jacoco. Temporary system
 harnesses/logs are outside the repository. Each other member must run their own
 system test. Method coverage and these tests do not guarantee absence of all bugs.
+
+## Additional release stress check (2026-12-04)
+
+A clean rerun of all six Gradle tasks reproduced the counts above with zero
+failures. A packaged application stress harness then appended 64 new briefs
+using eight concurrent clients and 10 KB bodies, with literal SQL/HTML payloads
+in titles. All 65 links (including the original), unique brief IDs, original
+agent assignment and 65 UPDATE/MISSION audit events were preserved. Forty
+messages delivered using four concurrent clients produced the exact recipient
+unread count, remained invisible in the sender notice, and cleared on reading.
+The temporary harness used disposable data and is not part of the submission.
+
+Documentation review replaced the superseded shared wireframe with current
+implemented screens, removed the unrelated root test.txt, and corrected the
+shared ERD to show only the ten created tables. Team B's planned history entity
+remains in its work plan until implemented. No production/test code changed.

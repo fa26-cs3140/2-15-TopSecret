@@ -5,7 +5,9 @@ The exact class fields, constructors, and methods are generated from compiled
 classes in docs/HW8-ClassDiagram.pdf.
 
 Brief stores its ID, title, ISO date, text, and the legacy nullable missionId.
-Agent stores its ID, name, birth/death dates, optional notes, and facilityId.
+Agent stores its ID, name, birth/death dates, optional notes, facilityId, and
+an AgentStatus value. The status currently exists only in the Java model;
+its database/form enforcement and mission history remain Team B week-2 work.
 Facility stores its ID, name, abbreviation, and countryId.
 Country stores its ID, editable name, and currently assigned facilities.
 Mission stores its ID, title, brief IDs, agent IDs, and facilityId.
