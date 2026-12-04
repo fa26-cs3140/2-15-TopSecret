@@ -1,6 +1,6 @@
 # Top Secret
 
-UVA CS 3140 team application with a terminal interface and an authenticated HTML view with administrator record editing.
+UVA CS 3140 Homework 8 team application with a terminal interface and an authenticated HTML view with administrator record editing.
 
 ## Build and run
 
@@ -98,3 +98,18 @@ cover the integrated version. The HW8 diagrams also mark planned changes. Passwo
 SQLite stores account metadata and audit/content/message records.
 See the [final checklist and teammate handoff](docs/team-d/DELIVERABLES.md)
 for the remaining owner-specific documentation and carry-over questions.
+
+## Homework 8: Team D features c and d
+
+Administrators can choose **Add a brief** on a mission detail page, complete the
+mission-scoped form, and save back to that mission. The brief, appended link and
+both content/link audit events commit atomically. Terminal mission details offer
+the same workflow. No existing assignments are replaced.
+
+An authenticated user's unread message count appears on the next web page load
+or terminal main menu after delivery. Only the matching recipient sees it;
+opening a message clears its unread flag. No JavaScript is used.
+
+See [current Team D HW8 design](docs/team-d/hw8/DESIGN.md) and
+[verification/handoffs](docs/team-d/VERIFICATION.md). Team B's g/h features remain
+stubs in this shared baseline; this branch does not claim all HW8 features are complete.

@@ -1,4 +1,4 @@
-Homework 7 Team
+Homework 8 Team
 
 Team Member A
 Name: Zaid Al Falah
@@ -8,7 +8,7 @@ GitHub username: za-uv
 
 Team Member B
 Name: Dillon Kao
-Role: Control and web create/edit workflow
+Role: Agent status and mission history (HW8 g/h)
 Computing ID: kzw7kc
 GitHub username: dcow12
 
@@ -20,6 +20,6 @@ GitHub username: ductrl
 
 Team Member D
 Name: Vrisag Desinani
-Role: Model, audit logging, related records, search, and session access control
+Role: Mission-scoped brief creation and new-message indicators (HW8 c/d)
 Computing ID: fae9xd
 GitHub username: VrisagDesinani

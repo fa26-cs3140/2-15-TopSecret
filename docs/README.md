@@ -12,6 +12,8 @@
 - [Shared model notes](data-models/DataModelOverview.txt)
 - [Team roster with computing IDs and GitHub usernames](../teams.txt)
 
+Team D HW8 c/d plan and workflows: [design](team-d/hw8/DESIGN.md).
+
 The system class PDF is generated from compiled declarations plus reviewed
 architecture relationships. The ERD intentionally omits column details; physical
 columns and foreign keys are documented separately in DESIGN.md. Messaging and
