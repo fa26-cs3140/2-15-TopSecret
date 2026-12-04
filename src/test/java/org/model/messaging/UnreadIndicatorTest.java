@@ -12,7 +12,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@Disabled("HW8 Week 2: unread message indicator")
 class UnreadIndicatorTest {
     @Test
     void countsOnlyTheAuthenticatedRecipientsUnreadMessagesWithoutOpeningThem() {

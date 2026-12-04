@@ -28,6 +28,6 @@ public interface MessageService {
 
     /** Current unread messages for this authenticated recipient; never marks them read. */
     default long unreadCount() {
-        throw new UnsupportedOperationException("Unread indicator is not implemented yet.");
+        return getInbox().stream().filter(message -> !message.isRead()).count();
     }
 }
