@@ -2,7 +2,7 @@
 
 - [Current run instructions and web/terminal workflows](../README.md)
 - [Whole-system class diagram PDF](HW8-ClassDiagram.pdf)
-- [Shared screen wireframes PDF](HW7-Wireframe.pdf)
+- [Shared screen wireframes PDF](HW8-Wireframes.pdf)
 - [HW8 agent wireframes PDF](HW8-AgentWireframes.pdf), for agent status and mission history
 - [Entity-only ERD PDF](HW8-ERD.pdf)
 - [Current physical schema and model/session design](team-d/DESIGN.md)
@@ -12,9 +12,13 @@
 - [Shared model notes](data-models/DataModelOverview.txt)
 - [Team roster with computing IDs and GitHub usernames](../teams.txt)
 
+Team D HW8 c/d plan and workflows: [design](team-d/hw8/DESIGN.md).
+
 The system class PDF is generated from compiled declarations plus reviewed
 architecture relationships. The ERD intentionally omits column details; physical
 columns and foreign keys are documented separately in DESIGN.md. Messaging and
-persistent read indicators are implemented. Shared wireframes now include inbox
-and compose; a message-detail/read-transition screen remains a Team C handoff.
+persistent read indicators are implemented. Shared wireframes cover the
+implemented login, records, mission-brief form,
+message inbox/compose/detail and unread transition, audit log, and terminal flows.
+Agent status/history wireframes remain explicitly planned until Team B implements g/h.
 Superseded documentation remains available in Git history.

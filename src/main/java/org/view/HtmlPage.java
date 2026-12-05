@@ -16,6 +16,10 @@ public final class HtmlPage {
     }
 
     public static String page(String title, String body, boolean loggedIn, boolean admin) {
+        return page(title, body, loggedIn, admin, 0);
+    }
+
+    public static String page(String title, String body, boolean loggedIn, boolean admin, long unreadCount) {
         String safeTitle = escape(title);
         StringBuilder html = new StringBuilder(); // StringBuilder used for convenience
 
@@ -51,6 +55,13 @@ public final class HtmlPage {
 
             html.append(" | <a class = \"topdown-on-load\" href=\"/logout\">Log out</a>\n")
                 .append("</nav>\n<hr>\n");
+        }
+
+        if (loggedIn && unreadCount > 0) {
+            html.append("<p role=\"status\"><a href=\"/messages\">New messages: ")
+                    .append(unreadCount).append(" unread</a></p>\n");
+        } else if (loggedIn && unreadCount < 0) {
+            html.append("<p role=\"status\">Message notifications temporarily unavailable.</p>\n");
         }
 
         html.append("<main>\n<h2 class = \"topdown-on-load\">")

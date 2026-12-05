@@ -162,6 +162,16 @@ public class AppController {
         return editor(type).create(user, record);
     }
 
+    /** Creates a new brief in the referring mission without replacing other assignments. */
+    public int createMissionBrief(int missionId, Map<String, String> values, UserAccount user) {
+        requireEditor(user);
+        if (missionId <= 0 || mission(missionId).isEmpty()) {
+            throw new IllegalArgumentException("The referring mission no longer exists.");
+        }
+        Object brief = model(RecordType.BRIEF, 1, cleaned(RecordType.BRIEF, values));
+        return editor(RecordType.BRIEF).createLinkedBrief(user, brief, missionId);
+    }
+
     public void updateRecord(RecordType type, int id, Map<String, String> values, UserAccount user) {
         requireEditor(user);
         if (formValues(type, id) == null) {

@@ -25,6 +25,9 @@ public final class RecordEditor<T> {
         List<Integer> createAll(List<T> records, AuditEvent auditEvent);
 
         boolean update(int id, T record, AuditEvent auditEvent);
+
+        /** Creates a brief and appends its mission link and audit entries atomically. */
+        int createLinkedBrief(T record, int missionId, AuditEvent auditEvent);
     }
 
     public record AuditEvent(String username, String action, RecordType type, LocalDateTime timestamp) {
@@ -54,6 +57,14 @@ public final class RecordEditor<T> {
     public List<Integer> importRecords(UserAccount actor, List<T> records) {
         AuditEvent event = authorize(actor, "CREATE");
         return store.createAll(List.copyOf(records), event);
+    }
+
+    public int createLinkedBrief(UserAccount actor, T record, int missionId) {
+        AuditEvent event = authorize(actor, "CREATE");
+        if (missionId <= 0) {
+            throw new IllegalArgumentException("Mission ID must be positive.");
+        }
+        return store.createLinkedBrief(Objects.requireNonNull(record), missionId, event);
     }
 
     public boolean update(UserAccount actor, T record) {

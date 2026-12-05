@@ -1,8 +1,8 @@
-# Homework 7 model and session design
+# Current HW8 model, mission brief, and notification design
 
 ## Class diagram
 
-Verified against NewDatabaseManagerRefactor at `65e2fd2` on 2026-11-20.
+Updated for HW8 c/d on 2026-12-04, based on shared commit `4ecac55`.
 This is Team D's scope; gray external boundaries in the PDF are maintained by
 other roles. The whole-system class PDF is a separate shared deliverable.
 
@@ -10,7 +10,11 @@ other roles. The whole-system class PDF is a separate shared deliverable.
 - [Entity/relationship diagram without column details](TeamD-ERD.pdf)
 - [Team D related-data, search, and session wireframes](TeamD-Wireframes.pdf)
 
-The diagrams represent implemented behavior, not unfinished backlog fixes.
+The Team D diagrams represent implemented behavior. The shared class diagram
+marks planned g/h dependencies; the shared ERD
+contains only the ten tables actually created by this branch. Team B plans its
+future history table separately; it must update the ERD when that table exists.
+See [HW8 c/d design](hw8/DESIGN.md) for the new workflow and persistence boundary.
 
 ```mermaid
 classDiagram
@@ -37,12 +41,14 @@ classDiagram
         +importRecords(UserAccount, records) List~Integer~
         +create(UserAccount, record) int
         +update(UserAccount, record) boolean
+        +createLinkedBrief(UserAccount, record, int) int
     }
     class EditStore["RecordEditor.Store"] {
         <<interface>>
         +createAll(records, AuditEvent) List~Integer~
         +create(record, AuditEvent) int
         +update(id, record, AuditEvent) boolean
+        +createLinkedBrief(record, missionId, AuditEvent) int
     }
     class RecordImport {
         +read(RecordType, Path) List~Object~
