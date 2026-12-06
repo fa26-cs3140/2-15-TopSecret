@@ -1,7 +1,6 @@
 package org.controller;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.managers.AgentManager;
@@ -22,7 +21,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 // Mission history through the shared controller and a real database.
-@Disabled("HW8 week 2: mission history (feature h)")
 class MissionHistoryIntegrationTest {
 
     @TempDir

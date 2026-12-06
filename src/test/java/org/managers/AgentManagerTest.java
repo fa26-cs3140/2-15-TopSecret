@@ -40,6 +40,7 @@ public class AgentManagerTest {
                     dateOfDeath DATE,
                     notes TEXT,
                     facilityId INTEGER,
+                    status TEXT,
                     FOREIGN KEY (facilityId) REFERENCES facilities(id)
                 )
             """);
@@ -84,10 +85,10 @@ public class AgentManagerTest {
         assertEquals(testUrl, manager.getURL());
         assertEquals("agents", manager.getTableName());
 
-        assertArrayEquals(new String[]{"id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId"}, manager.getColumnNames());
+        assertArrayEquals(new String[]{"id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId", "status"}, manager.getColumnNames());
     }
 
-    // Table should contain all six columns id, name, dateOfBirth, dateOfDeath, notes, facilityId
+    // Table should contain all seven columns id, name, dateOfBirth, dateOfDeath, notes, facilityId, status
     @Test
     void testTableSchema() throws SQLException {
         new AgentManager(testUrl).createTable();
@@ -102,7 +103,7 @@ public class AgentManagerTest {
                 columns.add(rs.getString("name"));
             }
 
-            assertEquals(List.of("id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId"), columns);
+            assertEquals(List.of("id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId", "status"), columns);
         }
     }
 

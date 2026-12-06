@@ -14,7 +14,11 @@ final class AssignmentRules {
 
     // Throws IllegalArgumentException naming the first agent whose status does not allow an assignment.
     static void requireAssignable(List<Agent> agents) {
-        // TODO (HW8 week 2, feature g)
-        throw new UnsupportedOperationException("Not implemented yet.");
+        for (Agent agent : agents) {
+            if (!agent.getStatus().canBeAssigned()) {
+                throw new IllegalArgumentException("Agent " + agent.getName() + " is "
+                        + agent.getStatus().getLabel() + " and cannot be assigned to a mission.");
+            }
+        }
     }
 }

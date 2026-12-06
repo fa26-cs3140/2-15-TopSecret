@@ -297,6 +297,7 @@ public class MissionManager extends IDatabaseManager<Mission>
                     jstmt.executeBatch();
                     DebugHelper.debugPrintln("Executed agent batch successfully!");
                 }
+                new MissionHistoryStore(this.url).record(c, genMissionId, agentIds);
             }
             // We good
             c.commit();
@@ -357,6 +358,7 @@ public class MissionManager extends IDatabaseManager<Mission>
             {
                 replaceJunctionRows(c, this.juncBriefTableName, "briefId", missionId, briefIds);
                 replaceJunctionRows(c, this.juncAgentTableName, "agentId", missionId, agentIds);
+                new MissionHistoryStore(this.url).record(c, missionId, agentIds);
                 c.commit();
             }
             catch (SQLException e)
@@ -492,8 +494,10 @@ public class MissionManager extends IDatabaseManager<Mission>
         } catch (SQLException e)
         {
             DebugHelper.debugPrintln(e.getMessage());
+            return;
         }
-        return;
+        // Needs j_mission_agents, so it comes after the tables above.
+        new MissionHistoryStore(this.url).createTable();
     }
 
     /**

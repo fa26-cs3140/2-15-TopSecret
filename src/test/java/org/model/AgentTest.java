@@ -24,6 +24,7 @@ public class AgentTest {
 
         agent.setName("Ethan Hunt");
         agent.setDateOfBirth("1990-05-10");
+        agent.setStatus(AgentStatus.DEAD); // an agent with a date of death must be Dead
         agent.setDateOfDeath("2025-01-15");
         agent.setNotes("IMF Agent");
         agent.setFacilityId(3);
