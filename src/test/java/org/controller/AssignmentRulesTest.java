@@ -1,6 +1,5 @@
 package org.controller;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.model.Agent;
 import org.model.AgentStatus;
@@ -9,7 +8,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled("HW8 week 2: agent status rules (feature g)")
 class AssignmentRulesTest {
 
     private static Agent agent(String name, AgentStatus status) {
