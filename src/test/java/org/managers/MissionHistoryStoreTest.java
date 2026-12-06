@@ -1,6 +1,5 @@
 package org.managers;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.model.MissionHistoryEntry;
@@ -41,7 +40,6 @@ class MissionHistoryStoreTest {
     }
 
     @Test
-    @Disabled("HW8 week 2: mission history (feature h)")
     void createTableAddsEarlierAssignmentsOnce() throws Exception {
         MissionHistoryStore history = new MissionHistoryStore(databaseWithOneAssignment());
 
@@ -53,7 +51,20 @@ class MissionHistoryStoreTest {
     }
 
     @Test
-    @Disabled("HW8 week 2: mission history (feature h)")
+    void missionManagersOwnAssignmentWritesAlsoRecordHistory() throws Exception {
+        String url = databaseWithOneAssignment();
+        MissionManager missions = new MissionManager(url);
+        MissionHistoryStore history = new MissionHistoryStore(url);
+        history.createTable(); // adds the assignment made with plain SQL above
+
+        int created = missions.addRecord("Overwatch", new int[0], new int[]{1}, 1).getId();
+        missions.replaceAssignments(1, new int[0], new int[0]);
+
+        assertEquals(List.of(new MissionHistoryEntry(1, "Recon", false),
+                new MissionHistoryEntry(created, "Overwatch", true)), history.findForAgent(1));
+    }
+
+    @Test
     void recordFollowsTheCallersTransactionAndSkipsDuplicates() throws Exception {
         String url = databaseWithOneAssignment();
         MissionHistoryStore history = new MissionHistoryStore(url);
