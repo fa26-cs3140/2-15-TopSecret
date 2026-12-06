@@ -113,8 +113,15 @@ public class PageHandler implements HttpHandler {
             send(exchange, user, 404, "Not Found", "<p>Record not found.</p>");
             return;
         }
-        String body = HtmlPage.paragraphs(controller.readRecord(type, id, user));
+        String details = controller.readRecord(type, id, user);
+        // The web page lists the history as links below, so drop the terminal's one-line version.
+        details = details.lines().filter(line -> !line.startsWith(AppController.HISTORY_LABEL))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        String body = HtmlPage.paragraphs(details);
         body += org.view.RelatedRecordView.links(controller.relatedRecords(type, id));
+        if (type == RecordType.AGENT) {
+            body += org.view.MissionHistoryView.section(controller.missionHistory(id));
+        }
         if (controller.canEdit(user)) {
             body += "<p><a href=\"/" + segment + "/" + id + "/edit\">Edit " + type.getSingular() + "</a></p>\n";
         }

@@ -1,6 +1,5 @@
 package org.controller;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.model.AgentStatus;
 import org.model.RecordType;
@@ -28,12 +27,11 @@ class RecordFormsTest {
 
     @Test
     void agentFormMakesDeathDateAndNotesOptional() {
-        assertEquals(List.of("name", "dateOfBirth", "dateOfDeath", "notes", "facilityId"), names(RecordType.AGENT));
-        assertEquals(List.of("name", "dateOfBirth", "facilityId"), required(RecordType.AGENT));
+        assertEquals(List.of("name", "dateOfBirth", "dateOfDeath", "notes", "facilityId", "status"), names(RecordType.AGENT));
+        assertEquals(List.of("name", "dateOfBirth", "facilityId", "status"), required(RecordType.AGENT));
     }
 
     @Test
-    @Disabled("HW8 week 2: agent status (feature g)")
     void agentFormHasARequiredStatusDropdown() {
         FormField status = RecordForms.fieldsFor(RecordType.AGENT).stream()
                 .filter(field -> field.name().equals("status")).findFirst().orElseThrow();

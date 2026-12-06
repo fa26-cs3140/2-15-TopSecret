@@ -459,7 +459,7 @@ class AgencyInterfaceTest {
     void addAgentPromptsForPropertiesAndIsAudited() {
         when(changes.create(any(Agent.class), any())).thenReturn(11);
 
-        createInterface(admin, "2\n3\nJackal\n1991-02-11\n2024-01-01\nDouble agent.\n2\n0\n0\n").run();
+        createInterface(admin, "2\n3\nJackal\n1991-02-11\n2024-01-01\nDouble agent.\n2\n\n0\n0\n").run();
 
         assertTrue(text().contains("Name:"));
         assertTrue(text().contains("Date of birth (yyyy-mm-dd):"));
@@ -474,7 +474,7 @@ class AgencyInterfaceTest {
     void addAgentTreatsBlankOptionalFieldsAsNull() {
         when(changes.create(any(Agent.class), any())).thenReturn(11);
 
-        createInterface(admin, "2\n3\nJackal\n1991-02-11\n\n\n2\n0\n0\n").run();
+        createInterface(admin, "2\n3\nJackal\n1991-02-11\n\n\n2\n\n0\n0\n").run();
 
         verify(changes).create(argThat(record -> record instanceof Agent agent
                 && agent.getDateOfDeath() == null && agent.getNotes() == null && agent.getFacilityId() == 2), any());
@@ -491,7 +491,7 @@ class AgencyInterfaceTest {
 
     @Test
     void addAgentRejectedByServiceShowsError() {
-        createInterface(admin, "2\n3\nJackal\n1991-02-11\n\n\n99\n0\n0\n").run();
+        createInterface(admin, "2\n3\nJackal\n1991-02-11\n\n\n99\n\n0\n0\n").run();
 
         assertTrue(text().contains("Unable to add agent"));
         verify(auditLog, never()).log(any(), org.mockito.AdditionalMatchers.not(eq("LOGOUT")), any(), any());

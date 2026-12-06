@@ -66,6 +66,7 @@ class AgencyInterfaceAgentManagerTest {
     {
         facilityManager.createTable();
         agentManager.createTable();
+        new org.managers.MissionManager(agentManager.getURL()).createTable(); // agent pages show mission history
     }
 
 
@@ -135,7 +136,7 @@ class AgencyInterfaceAgentManagerTest {
                 admin,
                 "2\n3\nJackal\n1991-02-11\n"
                         + "2024-01-01\nDouble agent.\n"
-                        + facilityId + "\n0\n0\n"
+                        + facilityId + "\n\n0\n0\n"
         );
 
         assertTrue(text.contains("Added"));
@@ -161,7 +162,7 @@ class AgencyInterfaceAgentManagerTest {
         String text = run(
                 admin,
                 "2\n3\nJackal\n1991-02-11\n\n\n"
-                        + facilityId + "\n1\n0\n0\n"
+                        + facilityId + "\n\n1\n0\n0\n"
         );
 
         assertTrue(text.contains("Jackal"));
@@ -172,7 +173,7 @@ class AgencyInterfaceAgentManagerTest {
     void invalidFacilityIdDoesNotPersistAgent() {
         String text = run(
                 admin,
-                "2\n3\nOrphan\n1990-01-01\n\n\n999\n0\n0\n"
+                "2\n3\nOrphan\n1990-01-01\n\n\n999\n\n0\n0\n"
         );
 
         assertTrue(text.contains("Unable to add agent"));

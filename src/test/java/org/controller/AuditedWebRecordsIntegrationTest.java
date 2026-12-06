@@ -78,7 +78,7 @@ class AuditedWebRecordsIntegrationTest {
     void createsEditsAndNavigatesAllContentTypesWithPersistedAudit() throws Exception {
         int facility = create("facilities", Map.of("name", "HQ <West>", "abbreviation", "HQ", "countryId", "1"));
         int brief = create("briefs", Map.of("title", "O'Brien", "date", "2020-01-01", "text", "  Line one\nLine two\n"));
-        int agent = create("agents", Map.of("name", "Ghost", "dateOfBirth", "1990-01-01", "facilityId", "" + facility));
+        int agent = create("agents", Map.of("name", "Ghost", "dateOfBirth", "1990-01-01", "facilityId", "" + facility, "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", "" + facility,
                 "briefIds", "" + brief, "agentIds", "" + agent));
 
@@ -92,7 +92,7 @@ class AuditedWebRecordsIntegrationTest {
         edit("facilities", facility, Map.of("name", "New HQ", "abbreviation", "NH", "countryId", "1"));
         edit("briefs", brief, Map.of("title", "Changed", "date", "2021-02-03", "text", "  O'Brien\n100%\n"));
         edit("agents", agent, Map.of("name", "Ghost", "dateOfBirth", "1990-01-01",
-                "facilityId", "" + facility, "notes", "Field update"));
+                "facilityId", "" + facility, "notes", "Field update", "status", "Active"));
         edit("missions", mission, Map.of("title", "Recon 2", "facilityId", "" + facility,
                 "briefIds", "", "agentIds", ""));
 
@@ -309,7 +309,7 @@ class AuditedWebRecordsIntegrationTest {
         int facility = create("facilities", Map.of("name", "HQ", "abbreviation", "HQ", "countryId", "1"));
         int brief = create("briefs", Map.of("title", "Notes", "date", "2020-01-01", "text", "Text"));
         int agent = create("agents", Map.of("name", "ghost", "dateOfBirth", "1990-01-01",
-                "facilityId", String.valueOf(facility)));
+                "facilityId", String.valueOf(facility), "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", String.valueOf(facility),
                 "briefIds", String.valueOf(brief), "agentIds", String.valueOf(agent)));
         for (String table : java.util.List.of("j_mission_briefs", "j_mission_agents", "missions")) {

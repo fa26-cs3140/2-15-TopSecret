@@ -1,5 +1,6 @@
 package org.controller;
 
+import org.model.AgentStatus;
 import org.model.RecordType;
 import org.view.FormField;
 import org.view.FormField.Kind;
@@ -25,7 +26,8 @@ public final class RecordForms {
                     new FormField("dateOfBirth", "Date of birth", Kind.DATE, true),
                     new FormField("dateOfDeath", "Date of death", Kind.DATE, false),
                     new FormField("notes", "Notes", Kind.TEXTAREA, false),
-                    new FormField("facilityId", "Facility ID", Kind.NUMBER, true));
+                    new FormField("facilityId", "Facility ID", Kind.NUMBER, true),
+                    new FormField("status", "Status", Kind.SELECT, true, AgentStatus.labels()));
             case FACILITY -> List.of(
                     new FormField("name", "Name", Kind.TEXT, true),
                     new FormField("abbreviation", "Abbreviation", Kind.TEXT, true),
