@@ -170,11 +170,11 @@ EDGES = [  # (from, to, kind): inh = extends, real = implements, assoc = holds a
     ("AppController", "RecordRelationships", "dep"), ("PageHandler", "RelatedRecordView", "dep"),
     ("WebServer", "MessageWebHandler", "dep"), ("MessageWebHandler", "MessageHtmlView", "dep"),
     ("Country", "Facility", "assoc"), ("Agent", "AgentStatus", "assoc"),
-    # plan = HW8 week 2 work that is not in the code yet; change each to dep or assoc when it is.
-    ("AppController", "AssignmentRules", "plan"), ("AppController", "MissionHistoryStore", "plan"),
-    ("SqliteRecordStore", "MissionHistoryStore", "plan"), ("MissionManager", "MissionHistoryStore", "plan"),
-    ("PageHandler", "MissionHistoryView", "plan"), ("MissionHistoryStore", "MissionHistoryEntry", "plan"),
-    ("MissionHistoryView", "MissionHistoryEntry", "plan"),
+    # plan = work that is not in the code yet (grey dashed); change each to dep or assoc when it is.
+    ("AppController", "AssignmentRules", "dep"), ("AgentManager", "MissionHistoryStore", "dep"),
+    ("SqliteRecordStore", "MissionHistoryStore", "dep"), ("MissionManager", "MissionHistoryStore", "dep"),
+    ("PageHandler", "MissionHistoryView", "dep"), ("MissionHistoryStore", "MissionHistoryEntry", "dep"),
+    ("MissionHistoryView", "MissionHistoryEntry", "dep"),
 ]
 
 
@@ -273,7 +273,7 @@ Model-View-Controller packages: <b>org.model</b>, <b>org.view</b>, <b>org.contro
 <section class="brk"><h2>Architecture</h2>
 <p class="legend">Solid line, open arrow = association (holds a reference). Dashed line, open arrow = dependency
 (creates or calls). Solid line, hollow triangle = extends. Dashed line, hollow triangle = implements.
-Grey dashed line = planned for HW8 week 2, not in the code yet.
+{"Grey dashed line = planned, not in the code yet." if any(k == "plan" for _, _, k in EDGES) else ""}
 Terminal: ProgramControl &rarr; AgencyInterface. Web (-web): WebServer &rarr; LoginHandler / PageHandler &rarr;
 EditHandler for create and edit forms, MessageWebHandler for messaging. Both interfaces share AppController,
 which saves each create or edit through RecordEditor and SqliteRecordStore (record and audit entry in one transaction).</p>{"".join(svg)}</section>

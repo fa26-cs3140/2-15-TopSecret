@@ -34,8 +34,8 @@ h. Mission history
   - MissionHistoryStore creates the table, adds assignments made before it existed, and
     reads an agent's history. MissionManager.createTable calls its createTable.
   - SqliteRecordStore records history in the same transaction as the mission. MissionManager
-    can also write assignments directly, so it must record history too (or that unused code
-    is removed; see refactoring item 1).
+    can also write assignments directly (addRecord, replaceAssignments), so it records history
+    in its own transaction too.
   - The agent page lists each mission with a link, marked current or past. The terminal
     shows the same history as text. A mission is current while the agent is assigned to it.
 
@@ -78,6 +78,10 @@ h. Mission history
   6. Enable each drafted test with the step it covers. Return to 100% method coverage.
   7. Refactoring items below, final documents and a full system test.
 
+  Status: steps 1-6 are done. All 20 drafted tests are enabled and pass, and method coverage
+  is back to 100%. The class diagram, ERD and wireframes now show g and h as built.
+  Refactoring item 1 is handled by recording history in both places that save assignments.
+
 
 5. Backlog from code review
 ---------------------------
@@ -107,8 +111,9 @@ Each item was checked in the code at the start of HW8. Owners are still to be ag
 ---------------------------------
 
   1. Use one way to save mission assignments. The app uses SqliteRecordStore, but
-     MissionManager has its own code for it, and nothing calls replaceAssignments. Do this
-     before feature h, so history cannot be skipped.
+     MissionManager has its own code for it, and nothing calls replaceAssignments.
+     Done for h: both places record history, so it cannot be skipped. Removing the unused
+     MissionManager code is still open, after Team D's PR #34 (it changes MissionManager).
   2. Split ProgramControl.run (about 95 lines) into help, setup, login and terminal startup.
   3. AppController loads every record of a type to find one by ID. Look it up by ID instead.
   4. Remove the HW4 getFileContents methods and the outdated cipher TODO in ProgramControl.
