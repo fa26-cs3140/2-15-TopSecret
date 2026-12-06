@@ -1,6 +1,5 @@
 package org.view;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.model.MissionHistoryEntry;
 
@@ -8,7 +7,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled("HW8 week 2: mission history (feature h)")
 class MissionHistoryViewTest {
 
     @Test
