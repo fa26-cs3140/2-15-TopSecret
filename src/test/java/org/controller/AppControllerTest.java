@@ -120,6 +120,21 @@ class AppControllerTest {
     }
 
     @Test
+    void agentDetailDistinguishesCurrentAndPastMissionHistory() {
+        when(agentManager.getRecords("id", "%")).thenReturn(List.of(
+                new Agent(4, "Jackal", "1991-02-11", null, null, 1)));
+        when(agentManager.getMissionHistory(4)).thenReturn(List.of(
+                new org.model.MissionHistoryEntry(2, "Recon", false),
+                new org.model.MissionHistoryEntry(7, "Sandtrap", true)));
+
+        String text = controller.readRecord(RecordType.AGENT, 4, standard);
+
+        assertTrue(text.contains("Mission history: Recon (past), Sandtrap (current)"));
+        verify(agentManager).getMissionHistory(4);
+        verify(auditLog).log("agent_7", "READ", "AGENT", "4");
+    }
+
+    @Test
     void readFacilityShowsItsCountry() {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(2, "Rose Garden", "RG", 62)));
         when(facilityManager.getCountry(62)).thenReturn(new Country("France", 62, new Facility[0]));
