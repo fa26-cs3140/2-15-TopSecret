@@ -25,4 +25,9 @@ public interface MessageService {
 
     /** Opens a message belonging to the authenticated user and marks it as read. */
     Message readMessage(long messageId);
+
+    /** Current unread messages for this authenticated recipient; never marks them read. */
+    default long unreadCount() {
+        return getInbox().stream().filter(message -> !message.isRead()).count();
+    }
 }

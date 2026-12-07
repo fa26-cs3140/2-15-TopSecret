@@ -102,84 +102,48 @@ public class MissionManager extends IDatabaseManager<Mission>
     @Override 
     public List<Mission> getRecords(String column, String key)
     {
-        List<Mission> missions = new ArrayList<>();
-        try (Connection c = connect();
-             ResultSet rs = c.createStatement().executeQuery("SELECT * FROM " + this.tableName + 
-                                                            " WHERE " + column + " LIKE " + "\'" + key + "\'" + 
-                                                            " ORDER BY id")) {
-            // If rs is empty, we found no records and we stop and return an empty list
-            if (!rs.isBeforeFirst())
-            {
-                return new ArrayList<>();
-            }
-
-            // This is the data stored at this table, now get data from junction tables
-            while (rs.next())
-            {
-                int id = rs.getInt(this.columns[0]);
-                String title = rs.getString(this.columns[1]);
-                int facilityId = Integer.parseInt(rs.getString(this.columns[2]));
-                int[] briefIds = getJuncBriefIds(id);
-                int[] agentIds = getJuncAgentIds(id);
-                missions.add(new Mission(id, title, briefIds, agentIds, facilityId));
-            }
-
-            // Now create a list of all the missions
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read missions.", e);
+        if (!java.util.Arrays.asList(columns).contains(column)) {
+            throw new IllegalArgumentException("Unknown mission column.");
         }
-
-        // Now we can FINALLY return it
+        List<Mission> missions = new ArrayList<>();
+        String sql = "SELECT * FROM missions WHERE " + column + " LIKE ? ORDER BY id";
+        try (Connection connection = connect(); var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, key);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    int id = rows.getInt("id");
+                    missions.add(new Mission(id, rows.getString("title"), getJuncBriefIds(connection, id),
+                            getJuncAgentIds(connection, id), rows.getInt("facilityId")));
+                }
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to read missions.", failure);
+        }
         return missions;
     }
 
-    private int[] getJuncBriefIds(int missionId)
-    {
-        String sql = "SELECT * FROM " + this.juncBriefTableName
-                     + " WHERE missionId = '%d'".formatted(missionId);
-        List<Integer> ids = new ArrayList<>();
-        try (Connection c = connect(); ResultSet rs = c.createStatement().executeQuery(sql))
-        {
-            while (rs.next()) {
-                ids.add(rs.getInt("briefId"));
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read mission assignments.", e);
-        }
-
-        // Create a return array here
-        int[] returnIds = new int[ids.size()];
-        for (int i = 0; i < returnIds.length; i++)
-        {
-            returnIds[i] = ids.get(i);
-        }
-
-        return returnIds;
+    private int[] getJuncBriefIds(Connection connection, int missionId) {
+        return junctionIds(connection, juncBriefTableName, "briefId", missionId);
     }
 
-    private int[] getJuncAgentIds(int missionId)
-    {
+    private int[] getJuncAgentIds(Connection connection, int missionId) {
+        return junctionIds(connection, juncAgentTableName, "agentId", missionId);
+    }
 
-        String sql = "SELECT * FROM " + this.juncAgentTableName
-                     + " WHERE missionId = '%d'".formatted(missionId);
+    private static int[] junctionIds(Connection connection, String table, String column, int missionId) {
         List<Integer> ids = new ArrayList<>();
-        try (Connection c = connect(); ResultSet rs = c.createStatement().executeQuery(sql))
-        {
-            while (rs.next()) {
-                ids.add(rs.getInt("agentId"));
+        try (var statement = connection.prepareStatement("SELECT " + column + " FROM " + table
+                + " WHERE missionId = ? ORDER BY " + column)) {
+            statement.setInt(1, missionId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    ids.add(rows.getInt(column));
+                }
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read mission assignments.", e);
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to read mission assignments.", failure);
         }
-
-        // Create a return array here
-        int[] returnIds = new int[ids.size()];
-        for (int i = 0; i < returnIds.length; i++)
-        {
-            returnIds[i] = ids.get(i);
-        }
-
-        return returnIds;
+        return ids.stream().mapToInt(Integer::intValue).toArray();
     }
 
     // TODO: Add records to junction tables to match IDs

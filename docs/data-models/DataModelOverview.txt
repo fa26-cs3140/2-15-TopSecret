@@ -44,3 +44,10 @@ to the matching recipient username; administrator status grants no override.
 MessageWebHandler and MessageHtmlView provide inbox, compose, and detail pages.
 Account insertion rejects case-equivalent usernames to avoid ambiguous recipients.
 This insertion guard preserves existing legacy rows; it does not rename accounts.
+
+HW8 c: MissionBriefHandler and AppController append a generated brief to the
+referring mission through RecordEditor/SqliteRecordStore.createLinkedBrief.
+Brief, mission junction, CREATE/BRIEF and UPDATE/MISSION audit commit together.
+HW8 d: MessageService.unreadCount queries only the authenticated recipient's
+persisted unread messages at web page/terminal menu render time. It does not
+open messages or mark them read. No new table is introduced by these features.

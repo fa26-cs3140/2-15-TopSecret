@@ -18,6 +18,7 @@ public class PageHandler implements HttpHandler {
     private final SessionManager sessions;
     private final EditHandler edits;
     private final MessageWebHandler messaging;
+    private final MissionBriefHandler missionBriefs;
 
     // messaging may be null, in which case /messages pages are not found.
     public PageHandler(AppController controller, SessionManager sessions, MessageWebHandler messaging) {
@@ -27,8 +28,9 @@ public class PageHandler implements HttpHandler {
 
         this.controller = controller;
         this.sessions = sessions;
-        this.edits = new EditHandler(controller);
+        this.edits = new EditHandler(controller, this::unreadCount);
         this.messaging = messaging;
+        this.missionBriefs = new MissionBriefHandler(controller, this::unreadCount);
     }
 
     @Override
@@ -41,6 +43,11 @@ public class PageHandler implements HttpHandler {
         }
 
         String path = exchange.getRequestURI().getPath();
+
+        if (MissionBriefHandler.missionId(path) != null) {
+            missionBriefs.handle(exchange, user);
+            return;
+        }
 
         // Messaging request
         if (path.equals("/messages") || path.startsWith("/messages/")) {
@@ -125,6 +132,9 @@ public class PageHandler implements HttpHandler {
         if (controller.canEdit(user)) {
             body += "<p><a href=\"/" + segment + "/" + id + "/edit\">Edit " + type.getSingular() + "</a></p>\n";
         }
+        if (type == RecordType.MISSION && controller.canEdit(user)) {
+            body += "<p><a href=\"/missions/" + id + "/briefs/new\">Add a brief</a></p>\n";
+        }
         send(exchange, user, 200, type.getTitle(), body);
     }
 
@@ -150,8 +160,12 @@ public class PageHandler implements HttpHandler {
         return hrefs;
     }
 
-    private static void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
+    private long unreadCount(UserAccount user) {
+        return messaging == null ? 0 : messaging.unreadCount(user);
+    }
+
+    private void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
             throws IOException {
-        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin()));
+        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin(), unreadCount(user)));
     }
 }

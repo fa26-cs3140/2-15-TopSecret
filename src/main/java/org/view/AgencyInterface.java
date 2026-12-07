@@ -114,6 +114,16 @@ public class AgencyInterface {
             output.println("7. Manage User Permissions");
         }
         output.println("8. Change Password");
+        if (messages != null) {
+            try {
+                long unread = messages.unreadCount();
+                if (unread > 0) {
+                    output.println("New messages: " + unread + " unread (option 10).");
+                }
+            } catch (IllegalArgumentException | IllegalStateException unavailable) {
+                output.println("Message notifications temporarily unavailable.");
+            }
+        }
         if (messages != null) output.println("9. Send an agent message\n10. My messages");
         output.println("11. Search records");
         if (webSessions != null && isAdmin()) {
@@ -475,6 +485,19 @@ public class AgencyInterface {
             return;
         }
         output.println(controller.readRecord(type, id, currentUser));
+        if (type == RecordType.MISSION && controller.formValues(type, id) != null && isAdmin()) {
+            output.println("1. Add a brief to this mission\n0. Back");
+            if (readLine().equals("1")) {
+                try {
+                    int added = controller.createMissionBrief(id, Map.of("title", prompt("Title: "),
+                            "date", prompt("Date (yyyy-mm-dd): "), "text", prompt("Text: ")),
+                            uManager.getUser(currentUser.getUsername()));
+                    output.println("Added brief " + added + " to mission " + id + ".");
+                } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+                    output.println("Unable to add mission brief: " + failure.getMessage());
+                }
+            }
+        }
         output.println(this.SEPARATOR);
     }
 

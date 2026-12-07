@@ -17,8 +17,14 @@ import java.util.Map;
 public class EditHandler {
 
     private final AppController controller;
+    private final java.util.function.ToLongFunction<UserAccount> unread;
 
     public EditHandler(AppController controller) {
+        this(controller, user -> 0);
+    }
+
+    EditHandler(AppController controller, java.util.function.ToLongFunction<UserAccount> unread) {
+        this.unread = java.util.Objects.requireNonNull(unread);
         if (controller == null) {
             throw new IllegalArgumentException("Controller cannot be null.");
         }
@@ -101,8 +107,8 @@ public class EditHandler {
         send(exchange, user, 200, title, body);
     }
 
-    private static void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
+    private void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
             throws IOException {
-        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin()));
+        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin(), unread.applyAsLong(user)));
     }
 }

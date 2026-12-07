@@ -27,7 +27,7 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
 
     @Override
     public int create(Object record, RecordEditor.AuditEvent event) {
-        return save(0, record, event);
+        return save(0, record, event, null);
     }
 
     @Override
@@ -67,10 +67,18 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
         if (id <= 0) {
             throw new IllegalArgumentException("Record ID must be positive.");
         }
-        return save(id, record, event) > 0;
+        return save(id, record, event, null) > 0;
     }
 
-    private int save(int id, Object record, RecordEditor.AuditEvent event) {
+    @Override
+    public int createLinkedBrief(Object record, int missionId, RecordEditor.AuditEvent event) {
+        if (!(record instanceof Brief) || missionId <= 0) {
+            throw new IllegalArgumentException("A brief and positive mission ID are required.");
+        }
+        return save(0, record, event, missionId);
+    }
+
+    private int save(int id, Object record, RecordEditor.AuditEvent event, Integer referringMission) {
         try (Connection connection = DriverManager.getConnection(url)) {
             try (var statement = connection.createStatement()) {
                 statement.execute("PRAGMA foreign_keys = ON");
@@ -85,6 +93,16 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
                 }
                 links(connection, savedId, record, id != 0);
                 audit(connection, savedId, event);
+                if (referringMission != null) {
+                    try (var link = connection.prepareStatement(
+                            "INSERT INTO j_mission_briefs (missionId, briefId) VALUES (?, ?)")) {
+                        link.setInt(1, referringMission);
+                        link.setInt(2, savedId);
+                        link.executeUpdate();
+                    }
+                    audit(connection, referringMission, new RecordEditor.AuditEvent(event.username(),
+                            "UPDATE", org.model.RecordType.MISSION, event.timestamp()));
+                }
                 connection.commit();
                 return savedId;
             } catch (SQLException | RuntimeException failure) {

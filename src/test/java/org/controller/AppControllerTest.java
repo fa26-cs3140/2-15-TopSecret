@@ -120,6 +120,21 @@ class AppControllerTest {
     }
 
     @Test
+    void agentDetailDistinguishesCurrentAndPastMissionHistory() {
+        when(agentManager.getRecords("id", "%")).thenReturn(List.of(
+                new Agent(4, "Jackal", "1991-02-11", null, null, 1)));
+        when(agentManager.getMissionHistory(4)).thenReturn(List.of(
+                new org.model.MissionHistoryEntry(2, "Recon", false),
+                new org.model.MissionHistoryEntry(7, "Sandtrap", true)));
+
+        String text = controller.readRecord(RecordType.AGENT, 4, standard);
+
+        assertTrue(text.contains("Mission history: Recon (past), Sandtrap (current)"));
+        verify(agentManager).getMissionHistory(4);
+        verify(auditLog).log("agent_7", "READ", "AGENT", "4");
+    }
+
+    @Test
     void readFacilityShowsItsCountry() {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(2, "Rose Garden", "RG", 62)));
         when(facilityManager.getCountry(62)).thenReturn(new Country("France", 62, new Facility[0]));
@@ -401,6 +416,20 @@ class AppControllerTest {
         assertTrue(controller.relatedRecords(RecordType.COUNTRY, 62).isEmpty());
         verify(auditLog).log("agent_7", "READ", "COUNTRY", "62");
         verify(auditLog).log("agent_7", "READ", "MISSION", "7");
+    }
+
+    @Test
+    void linkedBriefAuthorizesAndValidatesMissionBeforeCallingTheAtomicStore() {
+        var values = Map.of("title", "New", "date", "2026-12-04", "text", "  Body  ", "missionId", "99");
+        assertThrows(SecurityException.class, () -> controller.createMissionBrief(7, values, standard));
+        assertThrows(IllegalArgumentException.class, () -> controller.createMissionBrief(7, values, admin));
+        verifyNoInteractions(changes);
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+        when(changes.createLinkedBrief(any(), eq(7), any())).thenReturn(42);
+        assertEquals(42, controller.createMissionBrief(7, values, admin));
+        verify(changes).createLinkedBrief(argThat(record -> record instanceof Brief brief
+                && brief.getText().equals("  Body  ")), eq(7), argThat(event -> event.username().equals("pat")
+                && event.type() == RecordType.BRIEF && event.action().equals("CREATE")));
     }
 
 }
