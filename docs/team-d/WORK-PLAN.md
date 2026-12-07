@@ -13,9 +13,14 @@ one connection for the record and junctions, with bound query values and closed
 statements. PageHandler shares the unread supplier with edit/mission-brief forms;
 MessageService supplies unreadCount through the authenticated inbox.
 
-Team B g/h stubs remain outside this feature scope. Their 20 disabled tests and
-seven uncovered methods prevent a claim of overall 100% method coverage. The
-other HW8 feature owners must merge and verify their own implementations.
-Shared wireframes now cover the implemented HW8 branch, including c/d. The old
-HW7 wireframe is superseded and removed. Team B agent wireframes remain a
-clearly labelled plan until g/h is implemented.
+Team B's completed g/h changes from shared commit 69f02ac are integrated.
+The four shared-document conflicts are resolved. Agent status is persisted,
+assignment checks are active, and mission history survives unassignment.
+The added Mockito unit regression checks both current and past history labels.
+All tests are enabled; both coverage reports now meet 100% method coverage.
+
+Shared and Team D diagrams are regenerated from the integrated compiled code.
+Both ERDs include all eleven tables. Current wireframes show agent status/history
+alongside c/d; the superseded HW7 wireframe and unrelated test.txt remain removed.
+Remaining a/b/e/f/i implementation and each member's system test are team handoffs,
+not unfinished c/d work. See DELIVERABLES.md and VERIFICATION.md.

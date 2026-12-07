@@ -2,7 +2,7 @@
 
 ## Class diagram
 
-Updated for HW8 c/d on 2026-12-04, based on shared commit `4ecac55`.
+Updated for integrated HW8 c/d and g/h on 2026-12-07, based on shared commit `69f02ac`.
 This is Team D's scope; gray external boundaries in the PDF are maintained by
 other roles. The whole-system class PDF is a separate shared deliverable.
 
@@ -10,10 +10,10 @@ other roles. The whole-system class PDF is a separate shared deliverable.
 - [Entity/relationship diagram without column details](TeamD-ERD.pdf)
 - [Team D related-data, search, and session wireframes](TeamD-Wireframes.pdf)
 
-The Team D diagrams represent implemented behavior. The shared class diagram
-marks planned g/h dependencies; the shared ERD
-contains only the ten tables actually created by this branch. Team B plans its
-future history table separately; it must update the ERD when that table exists.
+The diagrams represent implemented behavior. The shared class diagram includes
+Team B's completed status/history dependencies. Both ERDs show the eleven actual
+tables, including agent_mission_history. Agent status is persisted and enforced
+by the integrated g/h implementation.
 See [HW8 c/d design](hw8/DESIGN.md) for the new workflow and persistence boundary.
 
 ```mermaid
@@ -152,6 +152,8 @@ erDiagram
     FACILITIES ||--o{ MISSIONS : hosts
     MISSIONS |o--o{ J_MISSION_AGENTS : includes
     AGENTS |o--o{ J_MISSION_AGENTS : participates
+    AGENTS ||--o{ AGENT_MISSION_HISTORY : remembers
+    MISSIONS ||--o{ AGENT_MISSION_HISTORY : recorded_in
     MISSIONS |o--o{ J_MISSION_BRIEFS : references
     BRIEFS |o--o{ J_MISSION_BRIEFS : supports
     USERS ||--o{ AUDIT_LOG : acts
@@ -173,7 +175,7 @@ are in-memory server state. Passwords live in separate ciphered files.
 
 ```text
 Top Secret
-[Menu] [Briefs] [Agents] [Facilities] [Countries] [Facilities] [Missions] [Messages] [Audit log] [Log out]
+[Menu] [Briefs] [Agents] [Facilities] [Countries] [Missions] [Messages] [Audit log] [Log out]
 
 Facilities
 Name: Blackwood Annex
@@ -189,8 +191,7 @@ Related records
 ```
 
 Brackets mark links or actions. Edit is shown only to administrators.
-The duplicated Facilities link is current shared behavior and is flagged for the
-navigation owner. Team C owns the Messages destination and its screen designs. An
+Team C owns the Messages destination and its screen designs. An
 unassigned group can display “None.” Agent detail links to its facility and
 missions, Mission detail links to its facility, briefs, and agents, and
 Brief detail links to its assigned missions.
@@ -273,7 +274,7 @@ These reliability changes add no tables. See the current physical schema below.
 
 The SQL below was read from sqlite_master after initializing the current managers
 and messaging store in a disposable database. It describes fresh databases.
-Existing databases receive the country/read-status migrations; SQLite preserves
+Existing databases receive country, message-read and agent-status migrations; SQLite preserves
 legacy constraints when a column is added. Agent and junction foreign keys permit
 SQL NULL even though normal model writes require positive references. Legacy
 brief/facility mission fields are not the mission junction relationships.
@@ -300,7 +301,14 @@ CREATE TABLE agents (
     dateOfDeath DATE,
     notes TEXT,
     facilityId INTEGER,
+    status TEXT,
     FOREIGN KEY (facilityId) REFERENCES facilities (id)
+);
+
+CREATE TABLE agent_mission_history (
+    agentId INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+    missionId INTEGER NOT NULL REFERENCES missions(id) ON DELETE CASCADE,
+    PRIMARY KEY (agentId, missionId)
 );
 
 CREATE TABLE audit_log (
@@ -360,6 +368,12 @@ CREATE TABLE missions
 CREATE TABLE users (username TEXT NOT NULL PRIMARY KEY, is_admin INTEGER NOT NULL DEFAULT 0);
 
 ```
+
+AgentManager migrates missing status values to Dead when a death date exists,
+otherwise Active, preserving explicit existing values. MissionHistoryStore
+backfills current assignments on initialization. Mission writes record history
+in the same transaction; inactivating an agent removes current assignments while
+preserving that history. Only Active agents can be assigned through the controller.
 
 No passwords or session tokens are stored in these tables. Credential files are
 ciphered separately; web sessions and last-activity instants live in memory.

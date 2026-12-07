@@ -97,7 +97,7 @@ c.setTitle("HW8 Team D class diagram")
 header(c, "Team D - Class Model", "solid: retained dependency; dashed: use or realization")
 box(c, 34, 430, 180, 95, "AppController / terminal", ["External entry-point boundary", "Validates forms / current actor"], True)
 box(c, 280, 430, 205, 95, "RecordEditor<T>", ["Authorizes administrator changes", "Creates AuditEvent" ])
-box(c, 555, 430, 203, 95, "<<interface>> Store<T>", ["create(record, event): int", "createAll(records, event): List<Integer>", "update(id, record, event): boolean"])
+box(c, 555, 430, 203, 95, "<<interface>> Store<T>", ["create(record, event): int", "createAll(records, event): List<Integer>", "update(id, record, event): boolean", "createLinkedBrief(record, missionId, event)"])
 box(c, 555, 270, 203, 100, "SqliteRecordStore", ["Implements Store<Object>", "Record + junctions + audit", "One SQLite transaction"])
 box(c, 280, 270, 205, 100, "<<record>> AuditEvent", ["username, action, type, timestamp", "forRecord(id): AuditLogEntry"])
 box(c, 34, 270, 180, 100, "AuditLogManager", ["Implements AuditLogService", "Uses AuditLogStore"])
@@ -150,7 +150,7 @@ c.setFillColor(INK); c.setFont("Helvetica", 10)
 c.drawString(34, 155, "No new table: append J_MISSION_BRIEFS and reuse AGENT_MESSAGES read state.")
 c.drawString(34, 134, "Existing mission agents/briefs stay intact; failed writes leave no orphan brief or audit event.")
 c.drawString(34, 113, "Notification rendering does not mark messages read and grants no administrator inbox override.")
-footer(c, "Team B agent status/history stubs are independent of these implemented c/d workflows.")
+footer(c, "Team B agent status/history is integrated; its completed implementation is retained unchanged.")
 c.save()
 
 # Build declaration appendix from compiled classes, then merge with overview.
@@ -210,6 +210,7 @@ nodes = {
     "MISSIONS": (240, 305, 130, 42), "J_MISSION_AGENTS": (450, 305, 150, 42),
     "USERS": (640, 305, 130, 42), "BRIEFS": (34, 150, 130, 42),
     "J_MISSION_BRIEFS": (230, 150, 150, 42), "AUDIT_LOG": (640, 150, 130, 42),
+    "AGENT_MISSION_HISTORY": (440, 210, 175, 42),
 }
 def relation(start, end, parent, child, label):
     x1,y1=start; x2,y2=end
@@ -234,6 +235,21 @@ relation((164,171),(230,171),"0..1","0..*","supports")
 relation((705,305),(705,192),"1","0..*","acts")
 relation((705,347),(705,460),"1","0..*","sends")
 relation((590,481),(640,481),"1","0..*","receives")
+# History retains agent/mission pairs independently of current assignments.
+c.setStrokeColor(INK)
+for points in [[(570, 460), (570, 440), (625, 440), (625, 231), (615, 231)],
+               [(350, 305), (350, 285), (410, 285), (410, 231), (440, 231)]]:
+    path = c.beginPath()
+    path.moveTo(*points[0])
+    for point in points[1:]:
+        path.lineTo(*point)
+    c.drawPath(path)
+c.setFillColor(INK); c.setFont("Helvetica", 8)
+c.drawString(577, 444, "1")
+c.drawString(617, 257, "0..*")
+c.drawString(356, 293, "1")
+c.drawString(416, 238, "0..*")
+c.drawString(445, 275, "history persists after unassignment")
 for name, bounds in nodes.items():
     box(c,*bounds,name)
 c.setFillColor(INK);c.setFont("Helvetica",8.5)
@@ -268,7 +284,7 @@ c.setFillColor(INK);c.setFont("Helvetica",9)
 c.drawString(34,97,"Agent detail links to facility and assigned missions; brief detail links to assigned missions.")
 c.drawString(34,82,"Country detail links to facilities. No related records produces the current empty-related-data state.")
 c.drawString(34,67,"Mission detail offers Add a brief for administrators; existing assignments are preserved.")
-footer(c,"Team C's inbox/compose/read-state screens and Team B's full edit workflow require their owners' wireframes.")
+footer(c,"Shared HW8 wireframes cover messaging and edits; Team B wireframes show agent status and history.")
 c.showPage()
 header(c,"Team D - Terminal Search and Sessions","actual terminal workflows, plus browser outcomes after timeout or revocation")
 screen(34,335,724,175,"Search records - main menu option 11",["Search text: nightbird", "brief 7. Field notes", "agent 12. Mira", "", "Case-insensitive literal match across current agency text fields.", "No matching records. appears when there are no results.", "Returns to the main menu after listing matches."])

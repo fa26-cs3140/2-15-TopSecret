@@ -1,7 +1,7 @@
 """Render the current implemented HW8 screens with ReportLab, from the repo root.
 
 Run: python docs/tools/make_wireframes.py
-Planned agent status/history screens remain in Team B's separate wireframes.
+Agent status/history detail screens also appear in Team B's wireframes.
 """
 from pathlib import Path
 import textwrap
@@ -18,10 +18,10 @@ SCREENS = [
     ("Login | /login", ["Username: [________________]", "Password: [****************]", "[Log in]", "Invalid login: error above the login form.", "Anonymous protected requests redirect here."], "No navigation or unread notice before authentication."),
     ("Main menu | /menu", ["Logged in as ghost", "[Briefs] [Agents] [Facilities] [Missions]", "[Countries] [Messages]", "[Review audit log] (administrator only)", "New messages: 2 unread -> /messages"], "Shared authenticated navigation includes Log out."),
     ("Record list | /briefs", ["Briefs", "[New brief] (administrator only)", "[1. Operation Sandtrap]", "[2. Recon notes]", "Other lists: agents, facilities, missions, countries."], "Each record links to its detail page; new links open forms."),
-    ("Record detail | /agents/1", ["Name: Ghost; birth/death dates; notes", "Facility ID: 2", "Related records", "[facility: Headquarters] [mission: Recon]", "[Edit agent] (administrator only)"], "Status/history/portrait are not implemented in this snapshot."),
+    ("Record detail | /agents/1", ["Name: Ghost; birth/death dates; notes", "Facility ID: 2; Status: Active", "Mission history: Recon (current), Sandtrap (past)", "Related: [facility: Headquarters] [mission: Recon]", "[Edit agent] (administrator only)"], "Inactive/Dead removes current assignments and keeps history. Portraits pending."),
     ("Mission detail | /missions/1", ["Title: Recon", "Brief IDs: [1, 2]; Agent IDs: [1]", "Facility ID: 2", "Related: [facility] [briefs] [agents]", "[Edit mission] [Add a brief] (admin only)"], "Add a brief opens /missions/1/briefs/new. Existing links stay."),
     ("Add mission brief | /missions/1/briefs/new", ["New brief for mission 1.", "Title: [________________________]", "Date: [yyyy-mm-dd]", "Text: [multiline body________________]", "[Save] [Cancel -> /missions/1]"], "Save links atomically and redirects to mission 1; error retains fields."),
-    ("Create/edit record | /{type}/{id}/edit", ["Record-specific labelled fields", "Brief: title, date, text", "Agent: name, dates, notes, facility ID", "Mission: title, facility ID, brief IDs, agent IDs", "[Save] [Cancel]"], "Administrator only. Invalid input shows an alert and retains values."),
+    ("Create/edit record | /{type}/{id}/edit", ["Record-specific labelled fields", "Brief: title, date, text", "Agent: name, dates, notes, facility ID, status dropdown", "Mission: title, facility ID, brief IDs, agent IDs", "[Save] [Cancel]"], "Administrator only. Invalid input shows an alert and retains values."),
     ("Country/facility detail", ["Country: Canada", "Related records: [facility: Headquarters]", "[Edit country] (administrator only)", "Facility: Headquarters (HQ)", "Related: [country: Canada] [agents] [missions]"], "Facility form requires a persisted Country ID; labels follow renames."),
     ("Inbox | /messages", ["My Messages", "[Compose Message]", "[From: sender | Unread | Sent: timestamp]", "[From: colleague | Read | Sent: timestamp]", "New messages: 1 unread -> inbox"], "Listing and notice rendering do not mark a message read."),
     ("Compose | /messages/new", ["Recipient agent: [Ghost v]", "Message: [multiline body_______________]", "[Send Message]", "[Back to inbox]", "Validation errors retain entered body/recipient."], "Recipient is selected by agent ID; no administrator inbox override."),
@@ -42,7 +42,7 @@ def render():
         pdf.setFont("Helvetica-Bold", 18)
         pdf.drawString(30, HEIGHT - 35, "Top Secret - HW8 Screen Wireframes")
         pdf.setFont("Helvetica", 9)
-        pdf.drawString(30, HEIGHT - 53, "Implemented branch: Team D c/d; g/h and other unfinished HW8 requests remain owner handoffs.")
+        pdf.drawString(30, HEIGHT - 53, "Implemented: Team D c/d and Team B g/h. Remaining a/b/e/f/i features are owner handoffs.")
         for index, (title, lines, note) in enumerate(SCREENS[page * 4:page * 4 + 4]):
             x = 30 + (index % 2) * 375
             y = 55 + (1 - index // 2) * 245
@@ -63,7 +63,7 @@ def render():
             for i, line in enumerate(textwrap.wrap(note, width=78)):
                 pdf.drawString(x + 12, y + 29 - 11 * i, line)
         pdf.setFont("Helvetica", 8)
-        pdf.drawString(30, 25, "Current code snapshot 13d718f | 2026-12-04 | Layouts specify behavior, not exact CSS.")
+        pdf.drawString(30, 25, "Current code snapshot 0ec8fa5 | 2026-12-07 | Layouts specify behavior, not exact CSS.")
         pdf.drawRightString(WIDTH - 30, 25, f"{page + 1} / 4")
         pdf.showPage()
     pdf.save()

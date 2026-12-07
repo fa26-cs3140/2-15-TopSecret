@@ -20,5 +20,6 @@ columns and foreign keys are documented separately in DESIGN.md. Messaging and
 persistent read indicators are implemented. Shared wireframes cover the
 implemented login, records, mission-brief form,
 message inbox/compose/detail and unread transition, audit log, and terminal flows.
-Agent status/history wireframes remain explicitly planned until Team B implements g/h.
+Agent status/history wireframes describe the integrated g/h implementation.
+The schema includes agent_mission_history and persisted agent status.
 Superseded documentation remains available in Git history.

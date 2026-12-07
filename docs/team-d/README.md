@@ -2,7 +2,7 @@
 
 Team D owns features c and d. The feature branch is
 `team-d-hw8-mission-briefs-notifications`, based on NewDatabaseManagerRefactor
-`4ecac55`. Team B owns g/h; its existing stubs and draft tests are preserved.
+`69f02ac`. Team B owns g/h; its completed implementation and tests are integrated.
 
 - [HW8 plan and backlog](hw8/PLAN.md)
 - [HW8 c/d design and wireframes](hw8/DESIGN.md)
@@ -151,7 +151,8 @@ closed in messaging; the recipient privacy guard is preserved.
 
 Run `./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport`.
 See VERIFICATION.md for measured results. Every new c/d method is covered in both
-reports. Overall coverage remains below 100% because seven Team B g/h stub
-methods are unimplemented and their draft tests are disabled; see DELIVERABLES.md.
+reports. Both full-suite and unit-task method coverage are 100%; no tests are disabled.
+Mission history and agent status are integrated. Other unimplemented HW8 features
+are identified in DELIVERABLES.md; coverage does not establish their completion.
 Each teammate must run their own system test. Method coverage is not a guarantee
 that every possible bug has been found.

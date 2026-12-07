@@ -1,31 +1,29 @@
 # HW8 Team D verification
 
-Verified 2026-12-04 against code commit 7d6ddb1, based on shared
-NewDatabaseManagerRefactor 4ecac55. Team D implements c/d; Team B g/h stubs
-remain outside this feature branch's implementation scope.
+Verified 2026-12-07 against code commit `0ec8fa5`, including shared
+NewDatabaseManagerRefactor `69f02ac`. Team D c/d and Team B completed g/h are
+integrated. All formerly disabled g/h tests are enabled.
 
 ```sh
-./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport
+./gradlew clean test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport
 ```
 
 | Check | Measured result |
 | --- | --- |
-| Complete test task | 561 discovered: 541 passed, 20 existing g/h tests disabled |
-| Unit task | 436 discovered: 429 passed, 7 existing g/h tests disabled |
-| Integration task | 125 discovered: 112 passed, 13 existing g/h tests disabled |
+| Complete test task | 563 passed, zero skipped |
+| Unit task | 438 passed, zero skipped |
+| Integration task | 125 passed, zero skipped |
 | Failures/errors | Zero in all three tasks |
 | Build and executable JAR | Passed |
-| Complete-suite method coverage | 507/514 = 98.64% |
-| Unit-task method coverage | 507/514 = 98.64% |
+| Complete-suite method coverage | 521/521 = 100% |
+| Unit-task method coverage | 521/521 = 100% |
 | New c/d methods | Covered in both reports |
 
-The seven uncovered methods are MissionHistoryStore.createTable, record, and
-findForAgent; MissionHistoryEntry construction; MissionHistoryView.section;
-AssignmentRules.requireAssignable; and AppController.missionHistory. These are
-Team B's pre-existing g/h stubs. The 20 disabled tests are their draft tests,
-including the agent status form contract. No tests/methods were excluded or
-reclassified to improve coverage. This branch does not meet the whole-project
-100% target until that separate implementation is completed and verified.
+No tests, methods or classes were excluded or reclassified to improve coverage.
+A Mockito unit regression verifies current and past mission labels in agent
+details, covering the history-formatting method previously reached only through
+integration tests. Coverage is method coverage, not a guarantee of correctness
+or completion of features absent from the code.
 
 ## Unit evidence
 
@@ -74,18 +72,28 @@ Reports are under build/reports/tests and build/reports/jacoco. Temporary system
 harnesses/logs are outside the repository. Each other member must run their own
 system test. Method coverage and these tests do not guarantee absence of all bugs.
 
-## Additional release stress check (2026-12-04)
+## Integrated release stress check (2026-12-07)
 
-A clean rerun of all six Gradle tasks reproduced the counts above with zero
-failures. A packaged application stress harness then appended 64 new briefs
-using eight concurrent clients and 10 KB bodies, with literal SQL/HTML payloads
-in titles. All 65 links (including the original), unique brief IDs, original
-agent assignment and 65 UPDATE/MISSION audit events were preserved. Forty
-messages delivered using four concurrent clients produced the exact recipient
-unread count, remained invisible in the sender notice, and cleared on reading.
-The temporary harness used disposable data and is not part of the submission.
+The packaged application passed 64 concurrent brief additions with eight clients,
+10 KB bodies and literal SQL/HTML payloads. Every new link, generated brief,
+original agent assignment and expected UPDATE/MISSION audit event remained.
+Forty messages delivered with four concurrent clients produced the exact
+recipient unread count, remained absent from the sender notice, and cleared on
+reading. Disposable data was used; temporary harnesses are not submitted.
 
-Documentation review replaced the superseded shared wireframe with current
-implemented screens, removed the unrelated root test.txt, and corrected the
-shared ERD to show only the ten created tables. Team B's planned history entity
-remains in its work plan until implemented. No production/test code changed.
+The same workflow verified Team B integration: agent detail shows current mission
+history; inactivating the agent removes current assignments while preserving
+past history. A subsequent mission-scoped brief save preserves that empty agent
+assignment and retained mission history.
+
+The shared and Team D ERDs now include all eleven created tables. Shared/Team D
+class diagrams are regenerated from compiled combined declarations. Wireframes
+reflect implemented agent status/history and c/d. The superseded HW7 wireframe
+and unrelated root test.txt are removed; supporting references for existing
+cipher, credentials and file-handler classes remain relevant.
+
+Features a/b/e/f/i are still absent from the fetched shared source and remain
+team handoffs in DELIVERABLES.md. These passing results establish the integrated
+c/d and g/h behavior tested here, not completion of every HW8 feature. Each member
+must still personally run their system test. The PR is reviewed separately and
+is not merged automatically.

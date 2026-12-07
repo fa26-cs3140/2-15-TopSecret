@@ -94,7 +94,7 @@ The current [system UML](docs/HW8-ClassDiagram.pdf),
 [shared wireframes](docs/HW8-Wireframes.pdf),
 [HW8 agent wireframes](docs/HW8-AgentWireframes.pdf), and
 [physical schema notes](docs/team-d/DESIGN.md#physical-schema-notes-separate-from-the-erd)
-cover the integrated version. The HW8 diagrams also mark planned changes. Passwords are ciphered in per-user files;
+cover the integrated version. The diagrams describe the combined c/d and g/h implementation. Passwords are ciphered in per-user files;
 SQLite stores account metadata and audit/content/message records.
 See the [final checklist and teammate handoff](docs/team-d/DELIVERABLES.md)
 for the remaining owner-specific documentation and carry-over questions.
@@ -111,5 +111,7 @@ or terminal main menu after delivery. Only the matching recipient sees it;
 opening a message clears its unread flag. No JavaScript is used.
 
 See [current Team D HW8 design](docs/team-d/hw8/DESIGN.md) and
-[verification/handoffs](docs/team-d/VERIFICATION.md). Team B's g/h features remain
-stubs in this shared baseline; this branch does not claim all HW8 features are complete.
+[verification/handoffs](docs/team-d/VERIFICATION.md). Team B's agent status and mission history (g/h) are integrated. Mission rules/status
+(a/b), audit filtering/sorting (e), JSON brief export (f), and portraits (i) are
+not present in this branch and remain with their feature owners. See the
+[team handoff](docs/team-d/DELIVERABLES.md) before claiming all HW8 requirements.
