@@ -5,13 +5,15 @@ The exact class fields, constructors, and methods are generated from compiled
 classes in docs/HW8-ClassDiagram.pdf.
 
 Brief stores its ID, title, ISO date, text, and the legacy nullable missionId.
-Agent stores its ID, name, birth/death dates, optional notes, facilityId, and
-an AgentStatus value. The status currently exists only in the Java model;
-its database/form enforcement and mission history remain Team B week-2 work.
+Agent stores its ID, name, birth/death dates, optional notes, facilityId, and status
+(Active, Inactive or Dead; an agent with a date of death must be Dead).
 Facility stores its ID, name, abbreviation, and countryId.
 Country stores its ID, editable name, and currently assigned facilities.
 Mission stores its ID, title, brief IDs, agent IDs, and facilityId.
 Mission assignments are persisted in j_mission_briefs and j_mission_agents.
+Only Active agents can be assigned. An agent who becomes Inactive or Dead leaves every mission.
+agent_mission_history (agentId, missionId) keeps every mission an agent has ever been assigned to;
+j_mission_agents keeps only the current assignments.
 The current application supports an empty assignment list.
 
 BriefManager, AgentManager, FacilityManager, and MissionManager load these

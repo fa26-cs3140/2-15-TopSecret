@@ -10,6 +10,7 @@ import org.managers.RecordEditor;
 import org.managers.SqliteRecordStore;
 import org.managers.MissionManager;
 import org.model.Agent;
+import org.model.AgentStatus;
 import org.model.AuditLogEntry;
 import org.model.Brief;
 import org.model.Country;
@@ -32,6 +33,9 @@ import java.util.Optional;
 // Read methods return plain text; the terminal prints it and the web view wraps it in HTML.
 // Create/update methods take form values keyed by RecordForms field names.
 public class AppController {
+
+    // Starts the agent detail line that lists the agent's missions; the web page shows them as links instead.
+    public static final String HISTORY_LABEL = "Mission history: ";
 
     private final BriefManager briefManager;
     private final AgentManager agentManager;
@@ -89,7 +93,8 @@ public class AppController {
                     "Text: " + b.getText()));
             case AGENT -> agent(id).map(a -> List.of("Name: " + a.getName(), "Date of birth: " + a.getDateOfBirth(),
                     "Date of death: " + orNA(a.getDateOfDeath()), "Notes: " + orNA(a.getNotes()),
-                    "Facility ID: " + a.getFacilityId()));
+                    "Facility ID: " + a.getFacilityId(), "Status: " + a.getStatus().getLabel(),
+                    HISTORY_LABEL + historyLine(missionHistory(id))));
             case FACILITY -> facility(id).map(f -> List.of("Name: " + f.getName(),
                     "Abbreviation: " + f.getAbbreviation(),
                     "Country: " + countryName(f.getCountryID()).orElse("N/A")));
@@ -111,8 +116,16 @@ public class AppController {
 
     // Every mission the agent has been assigned to, current and past.
     public List<MissionHistoryEntry> missionHistory(int agentId) {
-        // TODO (HW8 week 2, feature h)
-        throw new UnsupportedOperationException("Not implemented yet.");
+        return agentManager.getMissionHistory(agentId);
+    }
+
+    // "Recon (past), Sandtrap (current)", or "None" for an agent who has never been assigned.
+    private static String historyLine(List<MissionHistoryEntry> history) {
+        if (history.isEmpty()) {
+            return "None";
+        }
+        return String.join(", ", history.stream()
+                .map(entry -> entry.title() + (entry.current() ? " (current)" : " (past)")).toList());
     }
 
     // One line per audit entry for admins; an access-denied message for everyone else.
@@ -142,7 +155,7 @@ public class AppController {
             case BRIEF -> brief(id).map(b -> values("title", b.getTitle(), "date", b.getDate(), "text", b.getText()));
             case AGENT -> agent(id).map(a -> values("name", a.getName(), "dateOfBirth", a.getDateOfBirth(),
                     "dateOfDeath", a.getDateOfDeath(), "notes", a.getNotes(),
-                    "facilityId", String.valueOf(a.getFacilityId())));
+                    "facilityId", String.valueOf(a.getFacilityId()), "status", a.getStatus().getLabel()));
             case FACILITY -> facility(id).map(f -> values("name", f.getName(), "abbreviation", f.getAbbreviation(),
                     "countryId", String.valueOf(f.getCountryID())));
             case COUNTRY -> countryName(id).map(name -> values("name", name));
@@ -205,7 +218,8 @@ public class AppController {
         return switch (type) {
             case BRIEF -> new Brief(id, values.get("title"), values.get("date"), values.get("text"), null);
             case AGENT -> new Agent(id, values.get("name"), values.get("dateOfBirth"),
-                    values.get("dateOfDeath"), values.get("notes"), facilityId(values));
+                    values.get("dateOfDeath"), values.get("notes"), facilityId(values),
+                    AgentStatus.fromLabel(values.get("status")));
             case FACILITY -> new Facility(id, values.get("name"), values.get("abbreviation"), countryId(values));
             case COUNTRY -> new Country(values.get("name"), id, new Facility[0]);
             case MISSION -> new Mission(id, values.get("title"), briefIds(values), agentIds(values), facilityId(values));
@@ -290,11 +304,12 @@ public class AppController {
 
     private int[] agentIds(Map<String, String> v) {
         int[] ids = parseIds(v.get("agentIds"), "Agent IDs");
+        List<Agent> agents = new java.util.ArrayList<>();
         for (int id : ids) {
-            if (agent(id).isEmpty()) {
-                throw new IllegalArgumentException("No agent found with ID " + id + ".");
-            }
+            agents.add(agent(id).orElseThrow(
+                    () -> new IllegalArgumentException("No agent found with ID " + id + ".")));
         }
+        AssignmentRules.requireAssignable(agents);
         return ids;
     }
 

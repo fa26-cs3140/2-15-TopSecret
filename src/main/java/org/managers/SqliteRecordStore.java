@@ -45,9 +45,7 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
                 List<Integer> ids = new ArrayList<>();
                 for (Object record : records) {
                     int id = write(connection, 0, record);
-                    if (record instanceof Mission mission) {
-                        assignments(connection, id, mission);
-                    }
+                    links(connection, id, record, false);
                     audit(connection, id, event);
                     ids.add(id);
                 }
@@ -93,9 +91,7 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
                     connection.rollback();
                     return 0;
                 }
-                if (record instanceof Mission mission) {
-                    assignments(connection, savedId, mission);
-                }
+                links(connection, savedId, record, id != 0);
                 audit(connection, savedId, event);
                 if (referringMission != null) {
                     try (var link = connection.prepareStatement(
@@ -130,9 +126,9 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
             }
             case Agent agent -> {
                 table = "agents";
-                columns = new String[]{"name", "dateOfBirth", "dateOfDeath", "notes", "facilityId"};
+                columns = new String[]{"name", "dateOfBirth", "dateOfDeath", "notes", "facilityId", "status"};
                 values = new Object[]{agent.getName(), agent.getDateOfBirth(), agent.getDateOfDeath(),
-                        agent.getNotes(), agent.getFacilityId()};
+                        agent.getNotes(), agent.getFacilityId(), agent.getStatus().getLabel()};
             }
             case Facility facility -> {
                 table = "facilities";
@@ -181,9 +177,21 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
         }
     }
 
-    private void assignments(Connection connection, int id, Mission mission) throws SQLException {
-        replace(connection, "j_mission_briefs", "briefId", id, mission.getBriefIds());
-        replace(connection, "j_mission_agents", "agentId", id, mission.getAgentIds());
+    // Saves what the record links to, in the record's transaction. A mission saves its briefs and
+    // agents and adds itself to each agent's history. An agent who can no longer be assigned
+    // (Inactive or Dead) leaves every current mission but keeps the missions in their history.
+    private void links(Connection connection, int id, Object record, boolean existing) throws SQLException {
+        if (record instanceof Mission mission) {
+            replace(connection, "j_mission_briefs", "briefId", id, mission.getBriefIds());
+            replace(connection, "j_mission_agents", "agentId", id, mission.getAgentIds());
+            new MissionHistoryStore(url).record(connection, id, mission.getAgentIds());
+        } else if (existing && record instanceof Agent agent && !agent.getStatus().canBeAssigned()) {
+            try (PreparedStatement remove = connection.prepareStatement(
+                    "DELETE FROM j_mission_agents WHERE agentId = ?")) {
+                remove.setInt(1, id);
+                remove.executeUpdate();
+            }
+        }
     }
 
     private void replace(Connection connection, String table, String column, int missionId, int[] ids)

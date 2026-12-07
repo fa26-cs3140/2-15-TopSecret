@@ -1,7 +1,6 @@
 package org.controller;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,7 +22,6 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 
 // Agent status through the shared controller and a real database.
-@Disabled("HW8 week 2: agent status (feature g)")
 class AgentStatusIntegrationTest {
 
     @TempDir

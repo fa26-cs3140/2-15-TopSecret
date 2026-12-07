@@ -1,6 +1,8 @@
 package org.managers;
 
 import org.model.Agent;
+import org.model.AgentStatus;
+import org.model.MissionHistoryEntry;
 import org.controller.DebugHelper;
 
 import java.io.BufferedReader;
@@ -21,11 +23,11 @@ public class AgentManager extends IDatabaseManager<Agent>
      * Table Schema
      * CREATE TABLE agents (id INTEGER PRIMARY KEY, 
      * name TEXT NOT NULL, dateOfBirth DATE NOT NULL, dateOfDeath DATE,
-     * notes TEXT, facilityId INTEGER, 
+     * notes TEXT, facilityId INTEGER, status TEXT (Active, Inactive or Dead),
      * FOREIGN KEY (facilityId) REFERENCES facilities (id)
      */
     private final String tableName = "agents";
-    private final String[] columnNames = { "id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId" };
+    private final String[] columnNames = { "id", "name", "dateOfBirth", "dateOfDeath", "notes", "facilityId", "status" };
 
     public AgentManager(String url)
     {
@@ -49,7 +51,7 @@ public class AgentManager extends IDatabaseManager<Agent>
     
     /**
      * Columns contain data formatted as follows
-     * 0. id, 1. name, 2. dataOfBirth, 3. dateOfDeath*, 4. notes*, 5. facilityId
+     * 0. id, 1. name, 2. dataOfBirth, 3. dateOfDeath*, 4. notes*, 5. facilityId, 6. status
      * Starred entries can be null
      */
     @Override 
@@ -79,7 +81,8 @@ public class AgentManager extends IDatabaseManager<Agent>
                                 rs.getString(this.columnNames[2]),
                                 rs.getString(this.columnNames[3]),
                                 rs.getString(this.columnNames[4]),
-                                rs.getInt(this.columnNames[5])
+                                rs.getInt(this.columnNames[5]),
+                                status(rs.getString(this.columnNames[6]), rs.getString(this.columnNames[3]))
                                 ));
                 }
             }
@@ -103,14 +106,15 @@ public class AgentManager extends IDatabaseManager<Agent>
         String dateOfDeath = value.getDateOfDeath();
         String notes = value.getNotes();
         int facilityId = value.getFacilityId();
+        AgentStatus status = value.getStatus();
         int id = this.insert("INSERT INTO " + this.tableName + 
-                             " (%s, %s, %s, %s, %s) "
+                             " (%s, %s, %s, %s, %s, %s) "
                              .formatted(this.columnNames[1], this.columnNames[2], this.columnNames[3],
-                                        this.columnNames[4], this.columnNames[5])
-                             + "VALUES (?, ?, ?, ?, ?)",
-                             name, dateOfBirth, dateOfDeath, notes, facilityId
+                                        this.columnNames[4], this.columnNames[5], this.columnNames[6])
+                             + "VALUES (?, ?, ?, ?, ?, ?)",
+                             name, dateOfBirth, dateOfDeath, notes, facilityId, status.getLabel()
                 );
-        return new Agent(id, name, dateOfBirth, dateOfDeath, notes, facilityId);
+        return new Agent(id, name, dateOfBirth, dateOfDeath, notes, facilityId, status);
     }
 
     /**
@@ -133,6 +137,9 @@ public class AgentManager extends IDatabaseManager<Agent>
     @Override 
     public Boolean updateRecord(String checkColumn, String key, String changeColumn, String value)
     {
+        if (this.columnNames[6].equals(changeColumn)) {
+            value = AgentStatus.fromLabel(value).getLabel(); // only a known status is saved
+        }
         return this.updateColumn(checkColumn, key, changeColumn, value);
     }
 
@@ -197,6 +204,12 @@ public class AgentManager extends IDatabaseManager<Agent>
         return numRecords;
     }
 
+    // Every mission the agent has been assigned to, current and past, in mission ID order.
+    public List<MissionHistoryEntry> getMissionHistory(int agentId)
+    {
+        return new MissionHistoryStore(this.url).findForAgent(agentId);
+    }
+
     /**
      * Private helper functions defined below
      */
@@ -206,10 +219,36 @@ public class AgentManager extends IDatabaseManager<Agent>
         try (Connection c = connect(); Statement s = c.createStatement()) {
             s.execute("CREATE TABLE IF NOT EXISTS %s (%s INTEGER PRIMARY KEY, %s TEXT NOT NULL, %s DATE NOT NULL, "
                     .formatted(this.tableName, this.columnNames[0], this.columnNames[1], this.columnNames[2])
-                    + "%s DATE, %s TEXT, %s INTEGER, FOREIGN KEY (%s) REFERENCES facilities (id) )"
-                    .formatted(this.columnNames[3], this.columnNames[4], this.columnNames[5], this.columnNames[5]));
+                    + "%s DATE, %s TEXT, %s INTEGER, %s TEXT, FOREIGN KEY (%s) REFERENCES facilities (id) )"
+                    .formatted(this.columnNames[3], this.columnNames[4], this.columnNames[5], this.columnNames[6],
+                            this.columnNames[5]));
+            addStatusColumn(s);
         } catch (SQLException e) {
             DebugHelper.debugPrintln(e.getMessage());
         }
+    }
+
+    // A row saved without a status (written outside this class) gets the default one.
+    private static AgentStatus status(String label, String dateOfDeath)
+    {
+        return label == null ? AgentStatus.defaultFor(dateOfDeath) : AgentStatus.fromLabel(label);
+    }
+
+    // Databases made before HW8 have no status column. Adds it and fills in only the missing
+    // statuses (Dead with a date of death, otherwise Active), so a status set later is kept.
+    private void addStatusColumn(Statement s) throws SQLException
+    {
+        boolean hasStatus = false;
+        try (ResultSet columns = s.executeQuery("PRAGMA table_info(" + this.tableName + ")")) {
+            while (columns.next()) {
+                hasStatus |= columns.getString("name").equals(this.columnNames[6]);
+            }
+        }
+        if (!hasStatus) {
+            s.execute("ALTER TABLE " + this.tableName + " ADD COLUMN " + this.columnNames[6] + " TEXT");
+        }
+        s.execute("UPDATE " + this.tableName + " SET status = CASE WHEN dateOfDeath IS NULL THEN '"
+                + AgentStatus.ACTIVE.getLabel() + "' ELSE '" + AgentStatus.DEAD.getLabel()
+                + "' END WHERE status IS NULL");
     }
 }

@@ -590,9 +590,17 @@ public class AgencyInterface {
         String died = prompt("Date of death (yyyy-mm-dd, blank if none): ");
         String notes = prompt("Notes (blank if none): ");
         Integer facilityId = readId("Facility ID: ");
-        return facilityId == null ? null : createRecord(RecordType.AGENT, Map.of("name", name,
+        if (facilityId == null) {
+            return null;
+        }
+        String status = prompt("Status (" + String.join(", ", AgentStatus.labels())
+                + "; blank for Dead with a date of death, otherwise Active): ");
+        if (status.isBlank()) {
+            status = AgentStatus.defaultFor(died.isBlank() ? null : died).getLabel();
+        }
+        return createRecord(RecordType.AGENT, Map.of("name", name,
                 "dateOfBirth", born, "dateOfDeath", died, "notes", notes,
-                "facilityId", String.valueOf(facilityId)));
+                "facilityId", String.valueOf(facilityId), "status", status));
     }
 
     private Integer addMission() {

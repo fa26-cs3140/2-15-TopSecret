@@ -206,7 +206,7 @@ class AppControllerTest {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(3, "Rose Garden", "RG", 1)));
 
         controller.updateRecord(RecordType.AGENT, 2, Map.of("name", "Ghost", "dateOfBirth", "1992-11-22",
-                "dateOfDeath", "", "notes", "Back in the field", "facilityId", "3"), admin);
+                "dateOfDeath", "", "notes", "Back in the field", "facilityId", "3", "status", "Active"), admin);
 
         verify(changes).update(eq(2), any(), argThat(event -> event.username().equals("pat") && event.action().equals("UPDATE")
                 && event.type() == RecordType.AGENT));
@@ -267,13 +267,13 @@ class AppControllerTest {
                 () -> controller.createRecord(RecordType.MISSION, Map.of("title", "Op", "facilityId", "1",
                         "agentIds", "9"), admin)).getMessage());
         assertThrows(IllegalArgumentException.class, () -> controller.createRecord(RecordType.AGENT,
-                Map.of("name", "X", "dateOfBirth", "1990-01-01", "facilityId", "abc"), admin));
+                Map.of("name", "X", "dateOfBirth", "1990-01-01", "facilityId", "abc", "status", "Active"), admin));
         assertEquals("Facility ID must be a positive whole number.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.AGENT, Map.of("name", "X", "dateOfBirth", "1990-01-01",
-                        "facilityId", "0"), admin)).getMessage());
+                        "facilityId", "0", "status", "Active"), admin)).getMessage());
         assertEquals("No facility found with ID 4.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.AGENT, Map.of("name", "X", "dateOfBirth", "1990-01-01",
-                        "facilityId", "4"), admin)).getMessage());
+                        "facilityId", "4", "status", "Active"), admin)).getMessage());
         verifyNoInteractions(auditLog);
     }
 
@@ -284,7 +284,7 @@ class AppControllerTest {
         when(changes.create(any(Facility.class), any())).thenReturn(7);
 
         assertEquals(11, controller.createRecord(RecordType.AGENT, Map.of("name", "Nova", "dateOfBirth", "1999-09-09",
-                "dateOfDeath", "", "facilityId", "1"), admin));
+                "dateOfDeath", "", "facilityId", "1", "status", "Active"), admin));
         when(facilityManager.getCountry(66)).thenReturn(new Country("Germany", 66, new Facility[0]));
         assertEquals(7, controller.createRecord(RecordType.FACILITY, Map.of("name", "Glass House",
                 "abbreviation", "GH", "countryId", "66"), admin));
@@ -355,7 +355,7 @@ class AppControllerTest {
 
         assertEquals(Map.of("title", "Op", "date", "2020-01-01", "text", "Go"), controller.formValues(RecordType.BRIEF, 1));
         assertEquals(Map.of("name", "Ghost", "dateOfBirth", "1992-11-22", "dateOfDeath", "", "notes", "",
-                "facilityId", "3"), controller.formValues(RecordType.AGENT, 2));
+                "facilityId", "3", "status", "Active"), controller.formValues(RecordType.AGENT, 2));
         assertEquals(Map.of("title", "Joint", "facilityId", "1", "briefIds", "1, 2", "agentIds", ""),
                 controller.formValues(RecordType.MISSION, 4));
     }
