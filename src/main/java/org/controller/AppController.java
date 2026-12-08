@@ -28,6 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Comparator;
 
 // Control logic shared by the terminal and web interfaces.
 // Read methods return plain text; the terminal prints it and the web view wraps it in HTML.
@@ -133,13 +134,51 @@ public class AppController {
         if (!user.isAdmin()) {
             return "Access denied. Only administrators can review the audit log.";
         }
+
+        return formatAuditEntries(auditLog.getAuditLog(), "No audit entries have been recorded.");
+    }
+
+    // Overloaded method for feature e in HW8
+    // To avoid SQL injections, we handle the filtering using Java instead of SQL
+    // This is slightly inefficient and could definitely be improved later on
+    public String auditLog(UserAccount user, String username, boolean descending) {
+        if (!user.isAdmin()) {
+            return "Access denied. Only administrators can review the audit log.";
+        }
+
         List<AuditLogEntry> entries = auditLog.getAuditLog();
+
         if (entries == null || entries.isEmpty()) {
             return "No audit entries have been recorded.";
         }
+
+        Comparator<AuditLogEntry> order = Comparator.comparing(AuditLogEntry::getTimestamp).thenComparingInt(AuditLogEntry::getId);
+
+        if (descending) {
+            order = order.reversed();
+        }
+
+        List<AuditLogEntry> matching = entries
+                .stream()
+                .filter(entry -> username == null || username.isBlank() || username.equals(entry.getUsername()))
+                .sorted(order)
+                .toList();
+
+        return formatAuditEntries(matching, "No audit entries match the selected user.");
+    }
+
+    // Helper method due to redundant usage
+    private static String formatAuditEntries(List<AuditLogEntry> entries, String emptyMessage) {
+        if (entries == null || entries.isEmpty()) {
+            return emptyMessage;
+        }
+
         return String.join("\n", entries.stream()
-                .map(e -> e.getTimestamp() + " | " + e.getUsername() + " | " + e.getAction()
-                        + " | " + e.getContentType() + " " + e.getContentIdentifier())
+                .map(e -> e.getTimestamp() + " | "
+                        + e.getUsername() + " | "
+                        + e.getAction() + " | "
+                        + e.getContentType() + " "
+                        + e.getContentIdentifier())
                 .toList());
     }
 
