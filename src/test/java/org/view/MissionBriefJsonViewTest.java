@@ -6,6 +6,7 @@ import org.model.Brief;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class MissionBriefJsonViewTest {
 
@@ -42,5 +43,49 @@ class MissionBriefJsonViewTest {
                     + "\"missionId\":7}]";
 
         assertEquals(expected, MissionBriefJsonView.render(7, List.of(brief)));
+    }
+
+    @Test
+    void coversPrivateConstructor() throws Exception {
+        var constructor = MissionBriefJsonView.class.getDeclaredConstructor();
+
+        constructor.setAccessible(true);
+
+        assertNotNull(constructor.newInstance());
+    }
+
+    @Test
+    void serializesSingleBrief() {
+        Brief brief = new Brief(
+                1,
+                "Recon",
+                "2026-12-05",
+                "Mission details",
+                null
+        );
+
+        String expected =
+                "[{\"id\":1,\"title\":\"Recon\","
+                        + "\"date\":\"2026-12-05\","
+                        + "\"text\":\"Mission details\","
+                        + "\"missionId\":7}]";
+
+        assertEquals(expected, MissionBriefJsonView.render(7, List.of(brief)));
+    }
+
+    @Test
+    void usesRequestedMissionIdInsteadOfBriefMissionId() {
+        Brief brief = new Brief(
+                1,
+                "Recon",
+                "2026-12-05",
+                "Mission details",
+                99
+        );
+
+        String json = MissionBriefJsonView.render(7, List.of(brief));
+
+        assertTrue(json.contains("\"missionId\":7"));
+        assertFalse(json.contains("\"missionId\":99"));
     }
 }
