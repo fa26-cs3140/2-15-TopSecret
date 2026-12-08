@@ -28,16 +28,27 @@ public class ProgramControl {
 
     public ProgramControl() {
         this.fileHandler = new FileHandler();
+        String keyContents = fileHandler.readFile("key.txt");
+        if (keyContents == null) {
+            throw new IllegalStateException("Missing data/key.txt. Run from the repository root or restore the original key file.");
+        }
+        Cipher cipher;
+        try {
+            String[] stringKeys = keyContents.split("\\R");
+            if (stringKeys.length < 2) {
+                throw new IllegalArgumentException("Two cipher mappings are required.");
+            }
+            // The legacy key book can contain additional mappings; accounts use the first pair.
+            // Retain the mapping direction used by existing credential files.
+            cipher = new Cipher(new CipherKey(stringKeys[1] + "\n" + stringKeys[0]));
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalStateException("Invalid data/key.txt. Restore the original key before signing in.", invalid);
+        }
         this.briefManager = new BriefManager(this.databaseURL);
         this.agentManager = new AgentManager(this.databaseURL);
         this.facilityManager = new FacilityManager(this.databaseURL);
         this.missionManager = new MissionManager(this.databaseURL);
         this.auditLogger = new AuditLogManager(this.databaseURL);
-
-        // TODO: Figure out how cipher works
-        String[] stringKeys = fileHandler.readFile("key.txt").split("\n");
-        CipherKey cipKey = new CipherKey(stringKeys[1] + "\n" + stringKeys[0]);
-        Cipher cipher = new Cipher(cipKey);
         this.userManager = new UserAccountManager(this.databaseURL, fileHandler, cipher);
     }
 

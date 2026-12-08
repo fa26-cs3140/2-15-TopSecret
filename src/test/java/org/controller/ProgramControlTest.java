@@ -238,4 +238,17 @@ public class ProgramControlTest {
     void defaultConstructorUsesRepositoryData() {
         assertDoesNotThrow(() -> new ProgramControl());
     }
+    @Test
+    void missingAndMalformedKeysProduceClearStartupErrors() {
+        try (var files = mockConstruction(FileHandler.class)) {
+            var missing = assertThrows(IllegalStateException.class, ProgramControl::new);
+            assertTrue(missing.getMessage().contains("Missing data/key.txt"));
+        }
+        try (var files = mockConstruction(FileHandler.class, (mock, context) ->
+                when(mock.readFile("key.txt")).thenReturn("malformed"))) {
+            var invalid = assertThrows(IllegalStateException.class, ProgramControl::new);
+            assertTrue(invalid.getMessage().contains("Invalid data/key.txt"));
+        }
+    }
+
 }
