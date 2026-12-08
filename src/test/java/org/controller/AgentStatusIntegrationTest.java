@@ -60,16 +60,17 @@ class AgentStatusIntegrationTest {
                 "status", status);
     }
 
-    private Map<String, String> missionForm(String title, String agentIds) {
-        return Map.of("title", title, "facilityId", String.valueOf(facilityId), "agentIds", agentIds);
+    private Map<String, String> missionForm(String title, String agentIds, int ruleId, boolean active) {
+        return Map.of("title", title, "facilityId", String.valueOf(facilityId), 
+                "agentIds", agentIds, "ruleId", String.valueOf(ruleId), "active", active ? "1" : "0");
     }
 
     private int createAgent(String name, String status) {
         return controller.createRecord(RecordType.AGENT, agentForm(name, status), admin);
     }
 
-    private int createMission(String title, String agentIds) {
-        return controller.createRecord(RecordType.MISSION, missionForm(title, agentIds), admin);
+    private int createMission(String title, String agentIds, int ruleId, boolean active) {
+        return controller.createRecord(RecordType.MISSION, missionForm(title, agentIds, ruleId, active), admin);
     }
 
     // Checks the message too, so a save that fails for another reason does not count.
@@ -101,13 +102,13 @@ class AgentStatusIntegrationTest {
 
     @Test
     void inactiveAndDeadAgentsCannotJoinANewOrExistingMission() {
-        int missionId = createMission("Recon", "");
+        int missionId = createMission("Recon", "", MissionRuleId.MOSCOW, true);
         for (String status : new String[]{"Inactive", "Dead"}) {
             String agentId = String.valueOf(createAgent("Agent " + status, status));
 
-            assertRejected(status, () -> createMission("Blocked", agentId));
+            assertRejected(status, () -> createMission("Blocked", agentId, MissionRuleId.MOSCOW, true));
             assertRejected(status, () -> controller.updateRecord(
-                    RecordType.MISSION, missionId, missionForm("Recon", agentId), admin));
+                    RecordType.MISSION, missionId, missionForm("Recon", agentId, MissionRuleId.MOSCOW, true), admin));
         }
         assertEquals("1. Recon", controller.listRecords(RecordType.MISSION));
         assertEquals("", controller.formValues(RecordType.MISSION, missionId).get("agentIds"));
@@ -118,7 +119,7 @@ class AgentStatusIntegrationTest {
         for (String status : new String[]{"Inactive", "Dead"}) {
             int leaving = createAgent("Leaving", "Active");
             int staying = createAgent("Staying", "Active");
-            int missionId = createMission("Recon", leaving + "," + staying);
+            int missionId = createMission("Recon", leaving + "," + staying, MissionRuleId.MOSCOW, true);
 
             controller.updateRecord(RecordType.AGENT, leaving, agentForm("Leaving", status), admin);
 
@@ -175,7 +176,7 @@ class AgentStatusIntegrationTest {
     @Test
     void statusIsCheckedAgainInsideTheSaveTransaction() throws Exception {
         int ghost = createAgent("Ghost", "Active");
-        int recon = createMission("Recon", "");
+        int recon = createMission("Recon", "", MissionRuleId.MOSCOW, true);
         assertTrue(new AgentManager(url).updateRecord("id", String.valueOf(ghost), "status", "Inactive"));
         SqliteRecordStore store = new SqliteRecordStore(url);
         MissionManager missions = new MissionManager(url);

@@ -260,7 +260,7 @@ class AppControllerTest {
         when(changes.create(any(Mission.class), any())).thenReturn(7);
 
         int id = controller.createRecord(RecordType.MISSION, Map.of("title", " Joint Op ", "facilityId", "1",
-                "briefIds", "1, 2, 2,", "agentIds", "2"), admin);
+                "briefIds", "1, 2, 2,", "agentIds", "2", "ruleId", "1", "active", "1"), admin);
 
         ArgumentCaptor<Mission> saved = ArgumentCaptor.forClass(Mission.class);
         verify(changes).create(saved.capture(), any());
@@ -320,7 +320,7 @@ class AppControllerTest {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(1, "Blackwood Annex", "BA", 1)));
 
         controller.updateRecord(RecordType.MISSION, 4, Map.of("title", "Op 2", "facilityId", "1", "briefIds", "3",
-                "agentIds", ""), admin);
+                "agentIds", "", "ruleId", "1", "active", "1"), admin);
 
         ArgumentCaptor<Object> updated = ArgumentCaptor.forClass(Object.class);
         verify(changes).update(eq(4), updated.capture(), any());

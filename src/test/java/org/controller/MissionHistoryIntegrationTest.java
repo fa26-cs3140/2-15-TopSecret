@@ -12,6 +12,7 @@ import org.managers.SqliteUserAccountStore;
 import org.model.MissionHistoryEntry;
 import org.model.RecordType;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Path;
 import java.sql.DriverManager;
@@ -52,16 +53,18 @@ class MissionHistoryIntegrationTest {
                 "status", status);
     }
 
-    private Map<String, String> missionForm(String title, String agentIds) {
-        return Map.of("title", title, "facilityId", String.valueOf(facilityId), "agentIds", agentIds);
+    private Map<String, String> missionForm(String title, String agentIds, int ruleId, boolean active) {
+        return Map.of("title", title, "facilityId", String.valueOf(facilityId), 
+                "agentIds", agentIds, "ruleId", String.valueOf(ruleId), "active", active ? "1" : "0");
     }
 
     private int createAgent(String name, String status) {
         return controller.createRecord(RecordType.AGENT, agentForm(name, status), admin);
     }
 
-    private int createMission(String title, String agentIds) {
-        return controller.createRecord(RecordType.MISSION, missionForm(title, agentIds), admin);
+    // TODO: These need ruleIds and activity
+    private int createMission(String title, String agentIds, int ruleId, boolean active) {
+        return controller.createRecord(RecordType.MISSION, missionForm(title, agentIds, ruleId, active), admin);
     }
 
     @Test
@@ -72,10 +75,10 @@ class MissionHistoryIntegrationTest {
     @Test
     void removedAgentKeepsTheMissionAsPast() {
         int agentId = createAgent("Ghost", "Active");
-        int recon = createMission("Recon", String.valueOf(agentId));
-        int sandtrap = createMission("Sandtrap", String.valueOf(agentId));
+        int recon = createMission("Recon", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
+        int sandtrap = createMission("Sandtrap", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
 
-        controller.updateRecord(RecordType.MISSION, recon, missionForm("Recon", ""), admin);
+        controller.updateRecord(RecordType.MISSION, recon, missionForm("Recon", "", MissionRuleId.MOSCOW, true), admin);
 
         assertEquals(List.of(new MissionHistoryEntry(recon, "Recon", false),
                 new MissionHistoryEntry(sandtrap, "Sandtrap", true)), controller.missionHistory(agentId));
@@ -84,10 +87,10 @@ class MissionHistoryIntegrationTest {
     @Test
     void savingAMissionAgainOrRejoiningItAddsNoDuplicate() {
         int agentId = createAgent("Ghost", "Active");
-        int missionId = createMission("Recon", String.valueOf(agentId));
+        int missionId = createMission("Recon", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
 
         for (String agents : new String[]{String.valueOf(agentId), "", String.valueOf(agentId)}) {
-            controller.updateRecord(RecordType.MISSION, missionId, missionForm("Recon", agents), admin);
+            controller.updateRecord(RecordType.MISSION, missionId, missionForm("Recon", agents, MissionRuleId.MOSCOW, true), admin);
         }
 
         assertEquals(List.of(new MissionHistoryEntry(missionId, "Recon", true)),
@@ -97,7 +100,7 @@ class MissionHistoryIntegrationTest {
     @Test
     void historyIsKeptWhenAStatusChangeEndsTheAssignment() {
         int agentId = createAgent("Ghost", "Active");
-        int missionId = createMission("Recon", String.valueOf(agentId));
+        int missionId = createMission("Recon", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
 
         controller.updateRecord(RecordType.AGENT, agentId, agentForm("Ghost", "Inactive"), admin);
 
@@ -108,9 +111,9 @@ class MissionHistoryIntegrationTest {
     @Test
     void agentDetailsIncludeTheHistoryForTheTerminal() {
         int agentId = createAgent("Ghost", "Active");
-        int recon = createMission("Recon", String.valueOf(agentId));
-        createMission("Sandtrap", String.valueOf(agentId));
-        controller.updateRecord(RecordType.MISSION, recon, missionForm("Recon", ""), admin);
+        int recon = createMission("Recon", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
+        createMission("Sandtrap", String.valueOf(agentId), MissionRuleId.MOSCOW, true);
+        controller.updateRecord(RecordType.MISSION, recon, missionForm("Recon", "", MissionRuleId.MOSCOW, true), admin);
 
         assertTrue(controller.readRecord(RecordType.AGENT, agentId, admin)
                 .contains("Mission history: Recon (past), Sandtrap (current)"));
@@ -123,7 +126,7 @@ class MissionHistoryIntegrationTest {
             statement.execute("DROP TABLE audit_log"); // makes the last step of the save fail
         }
 
-        assertThrows(IllegalArgumentException.class, () -> createMission("Recon", String.valueOf(agentId)));
+        assertThrows(IllegalArgumentException.class, () -> createMission("Recon", String.valueOf(agentId), MissionRuleId.MOSCOW, true));
 
         // Count the rows directly: the mission is gone, so a leftover row would not show up in the history.
         try (var connection = DriverManager.getConnection(url);
