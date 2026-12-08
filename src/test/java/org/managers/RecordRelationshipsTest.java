@@ -7,6 +7,7 @@ import org.model.Facility;
 import org.model.Mission;
 import org.model.RecordType;
 import org.model.RelatedRecord;
+import org.model.Mission.MissionRuleId;
 
 import java.util.List;
 
@@ -22,7 +23,7 @@ class RecordRelationshipsTest {
         FacilityManager facilities = mock(FacilityManager.class);
         MissionManager missions = mock(MissionManager.class);
         var agent = new Agent(2, "Ghost", "1990-01-01", null, null, 3);
-        var mission = new Mission(4, "Recon", new int[]{1}, new int[]{2}, 3);
+        var mission = new Mission(4, "Recon", new int[]{1}, new int[]{2}, 3, MissionRuleId.MOSCOW, true);
         when(agents.getRecords("id", "2")).thenReturn(List.of(agent));
         when(agents.getRecords("id", "%")).thenReturn(List.of(agent));
         when(agents.getRecords("facilityId", "3")).thenReturn(List.of(agent));

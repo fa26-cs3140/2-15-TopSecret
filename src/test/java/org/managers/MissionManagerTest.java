@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.model.Mission;
+import org.model.Mission.MissionRuleId;
 
 import java.io.File;
 import java.io.IOException;
@@ -70,7 +71,7 @@ public class MissionManagerTest
         MissionManager missionMan = new MissionManager(testUrl);
         missionMan.createTable();
 
-        assertThrows(IllegalArgumentException.class, () -> missionMan.addRecord("Test Title", new int[] { 1 }, new int[] { 1 }, 1));
+        assertThrows(IllegalArgumentException.class, () -> missionMan.addRecord("Test Title", new int[] { 1 }, new int[] { 1 }, 1, MissionRuleId.LONDON, true));
 
         // creating a new manager should not delete existing data.
         new MissionManager(testUrl);
@@ -169,7 +170,7 @@ public class MissionManagerTest
     {
         MissionManager manager = managerWithRelatedRecords();
 
-        Mission mission = manager.addRecord("Solo Op", new int[]{}, new int[]{}, 1);
+        Mission mission = manager.addRecord("Solo Op", new int[]{}, new int[]{}, 1, MissionRuleId.MOSCOW, true);
 
         assertEquals(0, reload(manager, mission.getId()).getBriefIds().length);
         assertEquals(0, reload(manager, mission.getId()).getAgentIds().length);
@@ -179,7 +180,7 @@ public class MissionManagerTest
     void testReplaceAssignments()
     {
         MissionManager manager = managerWithRelatedRecords();
-        int id = manager.addRecord("Joint Op", new int[]{1}, new int[]{}, 1).getId();
+        int id = manager.addRecord("Joint Op", new int[]{1}, new int[]{}, 1, MissionRuleId.MOSCOW, true).getId();
 
         manager.replaceAssignments(id, new int[]{2}, new int[]{1});
 
@@ -191,7 +192,7 @@ public class MissionManagerTest
     void testReplaceAssignmentsWithUnknownIdKeepsOldAssignments()
     {
         MissionManager manager = managerWithRelatedRecords();
-        int id = manager.addRecord("Joint Op", new int[]{1}, new int[]{1}, 1).getId();
+        int id = manager.addRecord("Joint Op", new int[]{1}, new int[]{1}, 1, MissionRuleId.MOSCOW, true).getId();
 
         assertThrows(IllegalArgumentException.class, () -> manager.replaceAssignments(id, new int[]{99}, new int[]{}));
         assertArrayEquals(new int[]{1}, reload(manager, id).getBriefIds());
@@ -202,7 +203,7 @@ public class MissionManagerTest
     void testUpdateRecordStoresQuotesSafelyAndRejectsUnknownColumns()
     {
         MissionManager manager = managerWithRelatedRecords();
-        int id = manager.addRecord("Joint Op", new int[]{}, new int[]{}, 1).getId();
+        int id = manager.addRecord("Joint Op", new int[]{}, new int[]{}, 1, MissionRuleId.MOSCOW, true).getId();
 
         assertTrue(manager.updateRecord("id", String.valueOf(id), "title", "O'Brien's Op"));
         assertEquals("O'Brien's Op", reload(manager, id).getTitle());

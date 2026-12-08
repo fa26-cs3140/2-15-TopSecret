@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.model.RecordType;
 import org.model.RelatedRecord;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -39,7 +40,7 @@ class RecordRelationshipsIntegrationTest {
         int facilityId = facilities.addRecord("HQ <West>", "HQ").getId();
         int agentId = agents.addRecord("Ghost", "1990-01-01", null, null, facilityId).getId();
         int briefId = briefs.addRecord("Field notes", "2024-01-02", "Brief text").getId();
-        int missionId = missions.addRecord("Recon", new int[]{briefId}, new int[]{agentId}, facilityId).getId();
+        int missionId = missions.addRecord("Recon", new int[]{briefId}, new int[]{agentId}, facilityId, MissionRuleId.MOSCOW, true).getId();
         unassignedFacilityId = facilities.addRecord("Outpost", "OUT").getId();
 
         facility = new RelatedRecord(RecordType.FACILITY, facilityId, "HQ <West>");

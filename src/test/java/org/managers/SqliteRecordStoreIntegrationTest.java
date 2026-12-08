@@ -7,6 +7,7 @@ import org.model.Brief;
 import org.model.Facility;
 import org.model.Mission;
 import org.model.RecordType;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Path;
 import java.sql.DriverManager;
@@ -48,11 +49,11 @@ class SqliteRecordStoreIntegrationTest {
     void completeEditsAndAuditPersistAcrossConnections() {
         LocalDateTime timestamp = LocalDateTime.of(2026, 11, 19, 12, 0);
         var create = new RecordEditor.AuditEvent("admin", "CREATE", RecordType.MISSION, timestamp);
-        int missionId = store.create(new Mission(1, "O'Brien", new int[]{briefId}, new int[0], facilityId), create);
+        int missionId = store.create(new Mission(1, "O'Brien", new int[]{briefId}, new int[0], facilityId, MissionRuleId.MOSCOW, true), create);
 
         assertArrayEquals(new int[]{briefId}, missions.getRecords("id", String.valueOf(missionId)).getFirst().getBriefIds());
         var update = new RecordEditor.AuditEvent("admin", "UPDATE", RecordType.MISSION, timestamp);
-        assertTrue(store.update(missionId, new Mission(missionId, "Changed", new int[0], new int[0], facilityId), update));
+        assertTrue(store.update(missionId, new Mission(missionId, "Changed", new int[0], new int[0], facilityId, MissionRuleId.MOSCOW, true), update));
         assertArrayEquals(new int[0], missions.getRecords("id", String.valueOf(missionId)).getFirst().getBriefIds());
         assertEquals(2, new SqliteAuditLogStore(url).getAll().size());
         var entry = audit.getAll().getLast();
@@ -65,7 +66,7 @@ class SqliteRecordStoreIntegrationTest {
 
     @Test
     void auditFailureRollsBackCreateUpdateAndAssignments() throws Exception {
-        int missionId = store.create(new Mission(1, "Original", new int[]{briefId}, new int[0], facilityId),
+        int missionId = store.create(new Mission(1, "Original", new int[]{briefId}, new int[0], facilityId, MissionRuleId.MOSCOW, true),
                 event("CREATE", RecordType.MISSION));
         try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement()) {
             statement.execute("CREATE TRIGGER reject_audit BEFORE INSERT ON audit_log "
@@ -73,7 +74,7 @@ class SqliteRecordStoreIntegrationTest {
         }
 
         assertThrows(IllegalArgumentException.class, () -> store.update(missionId,
-                new Mission(missionId, "Changed", new int[0], new int[0], facilityId), event("UPDATE", RecordType.MISSION)));
+                new Mission(missionId, "Changed", new int[0], new int[0], facilityId, MissionRuleId.MOSCOW, true), event("UPDATE", RecordType.MISSION)));
         assertThrows(IllegalArgumentException.class, () -> store.create(
                 new Facility(1, "Never committed", "NO"), event("CREATE", RecordType.FACILITY)));
 
@@ -91,7 +92,7 @@ class SqliteRecordStoreIntegrationTest {
         assertFalse(store.update(999, new Brief(999, "Missing", "2020-01-01", "text", null),
                 event("UPDATE", RecordType.BRIEF)));
         assertThrows(IllegalArgumentException.class, () -> store.create(
-                new Mission(1, "Invalid", new int[]{999}, new int[0], facilityId), event("CREATE", RecordType.MISSION)));
+                new Mission(1, "Invalid", new int[]{999}, new int[0], facilityId, MissionRuleId.MOSCOW, true), event("CREATE", RecordType.MISSION)));
         assertTrue(audit.getAll().isEmpty());
         assertTrue(missions.getRecords("id", "%").isEmpty());
     }

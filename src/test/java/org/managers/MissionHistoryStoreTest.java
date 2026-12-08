@@ -3,6 +3,7 @@ package org.managers;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.model.MissionHistoryEntry;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Path;
 import java.sql.DriverManager;
@@ -57,7 +58,7 @@ class MissionHistoryStoreTest {
         MissionHistoryStore history = new MissionHistoryStore(url);
         history.createTable(); // adds the assignment made with plain SQL above
 
-        int created = missions.addRecord("Overwatch", new int[0], new int[]{1}, 1).getId();
+        int created = missions.addRecord("Overwatch", new int[0], new int[]{1}, 1, MissionRuleId.MOSCOW, true).getId();
         missions.replaceAssignments(1, new int[0], new int[0]);
 
         assertEquals(List.of(new MissionHistoryEntry(1, "Recon", false),

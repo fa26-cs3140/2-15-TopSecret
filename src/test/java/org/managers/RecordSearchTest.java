@@ -8,6 +8,7 @@ import org.model.Brief;
 import org.model.Facility;
 import org.model.Mission;
 import org.model.RecordType;
+import org.model.Mission.MissionRuleId;
 
 import java.util.List;
 
@@ -34,7 +35,7 @@ class RecordSearchTest {
                 new Facility[0])));
         when(facilities.getRecords("id", "%")).thenReturn(List.of(new Facility(3, "Headquarters", "HQ")));
         when(missions.getRecords("id", "%")).thenReturn(List.of(
-                new Mission(4, "Sandstorm", new int[]{1}, new int[]{2}, 3)));
+                new Mission(4, "Sandstorm", new int[]{1}, new int[]{2}, 3, MissionRuleId.MOSCOW, true)));
     }
 
     @ParameterizedTest

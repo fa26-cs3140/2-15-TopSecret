@@ -17,6 +17,7 @@ import org.model.Mission;
 import org.model.MissionHistoryEntry;
 import org.model.RecordType;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -182,12 +183,12 @@ class AgentStatusIntegrationTest {
         int[] withGhost = {ghost};
         String rule = "Agent Ghost is Inactive and cannot be assigned to a mission.";
 
-        assertRejected(rule, () -> store.create(new Mission(1, "Overwatch", none, withGhost, facilityId),
+        assertRejected(rule, () -> store.create(new Mission(1, "Overwatch", none, withGhost, facilityId, MissionRuleId.MOSCOW, true),
                 new RecordEditor.AuditEvent("boss", "CREATE", RecordType.MISSION, LocalDateTime.now())));
-        assertRejected(rule, () -> store.update(recon, new Mission(recon, "Recon", none, withGhost, facilityId),
+        assertRejected(rule, () -> store.update(recon, new Mission(recon, "Recon", none, withGhost, facilityId, MissionRuleId.LONDON, true),
                 new RecordEditor.AuditEvent("boss", "UPDATE", RecordType.MISSION, LocalDateTime.now())));
         assertRejected(rule, () -> missions.replaceAssignments(recon, none, withGhost));
-        assertRejected(rule, () -> missions.addRecord("Sandtrap", none, withGhost, facilityId));
+        assertRejected(rule, () -> missions.addRecord("Sandtrap", none, withGhost, facilityId, MissionRuleId.LONDON, true));
 
         assertEquals(1, count("SELECT COUNT(*) FROM missions"));
         assertEquals(0, count("SELECT COUNT(*) FROM j_mission_agents"));

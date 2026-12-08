@@ -6,6 +6,7 @@ import org.managers.FacilityManager;
 import org.managers.MissionManager;
 import org.managers.AuditLogService;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 import org.managers.UserAccountManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class WebServerIntegrationTest {
                 new Brief(1, "Operation <Sandtrap>", "1970-11-03", "Bug the pouch.", null)));
         MissionManager missions = mock(MissionManager.class);
         when(missions.getRecords("id", "%")).thenReturn(List.of(
-                new Mission(4, "Joint Op", new int[]{1}, new int[]{2}, 1)));
+                new Mission(4, "Joint Op", new int[]{1}, new int[]{2}, 1, MissionRuleId.MOSCOW, true)));
         AppController controller = new AppController(briefs, mock(AgentManager.class), missions,
                 mock(FacilityManager.class), mock(AuditLogService.class));
         clock = mock(Clock.class);

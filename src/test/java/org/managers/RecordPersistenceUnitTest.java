@@ -5,6 +5,7 @@ import org.model.Brief;
 import org.model.Facility;
 import org.model.Mission;
 import org.model.RecordType;
+import org.model.Mission.MissionRuleId;
 import org.mockito.MockedStatic;
 
 import java.sql.Connection;
@@ -40,7 +41,7 @@ class RecordPersistenceUnitTest {
             SqliteRecordStore store = new SqliteRecordStore("jdbc:sqlite:test");
             assertEquals(7, store.create(new Brief(1, "O'Brien", "2020-01-01", "text", null), event));
             assertTrue(store.update(7, new Facility(7, "HQ", "HQ"), event));
-            assertEquals(7, store.create(new Mission(1, "Recon", new int[]{2}, new int[]{3}, 1), event));
+            assertEquals(7, store.create(new Mission(1, "Recon", new int[]{2}, new int[]{3}, 1, MissionRuleId.MOSCOW, true), event));
 
             assertEquals(7, store.create(new org.model.Country("Country", 1, new Facility[0]), event));
 

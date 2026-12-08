@@ -13,6 +13,7 @@ import org.model.Brief;
 import org.model.Facility;
 import org.model.Mission;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -90,7 +91,7 @@ class TerminalWorkflowTest {
     void aNonDefaultFacilityIdStillAllowsMissionNavigation() {
         when(facilities.getRecords("id", "%")).thenReturn(List.of(new Facility(41, "Legacy HQ", "HQ")));
         when(missions.getRecords("id", "%")).thenReturn(List.of(
-                new Mission(7, "Legacy mission", new int[0], new int[0], 41)));
+                new Mission(7, "Legacy mission", new int[0], new int[0], 41, MissionRuleId.MOSCOW, true)));
 
         ui("4\n1\n0\n0\n").run();
 
@@ -107,7 +108,7 @@ class TerminalWorkflowTest {
         assertDoesNotThrow(() -> ui("4\n3\nRecon\n\n\nMissing HQ\n0\n0\n").run());
 
         assertTrue(output.toString().contains("Unable to add mission"));
-        verify(missions, never()).addRecord(anyString(), any(int[].class), any(int[].class), anyInt());
+        verify(missions, never()).addRecord(anyString(), any(int[].class), any(int[].class), anyInt(), MissionRuleId.MOSCOW, true);
     }
 
     @Test

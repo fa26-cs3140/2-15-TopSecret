@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.model.*;
+import org.model.Mission.MissionRuleId;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -29,7 +30,7 @@ class MissionBriefStoreIntegrationTest {
         var audit = new AuditLogManager(url);
         int agent = agents.addRecord("Ghost", "1990-01-01", null, null, facility).getId();
         int original = briefs.addRecord("Original", "2020-01-01", "Text").getId();
-        int mission = missions.addRecord("Recon", new int[]{original}, new int[]{agent}, facility).getId();
+        int mission = missions.addRecord("Recon", new int[]{original}, new int[]{agent}, facility, MissionRuleId.MOSCOW, true).getId();
         var event = new RecordEditor.AuditEvent("admin", "CREATE", RecordType.BRIEF, LocalDateTime.now());
 
         int added = new SqliteRecordStore(url).createLinkedBrief(

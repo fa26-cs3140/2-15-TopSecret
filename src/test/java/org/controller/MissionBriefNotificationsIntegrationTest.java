@@ -4,6 +4,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.managers.*;
 import org.model.*;
+import org.model.Mission.MissionRuleId;
 import org.model.messaging.*;
 import org.view.AgencyInterface;
 
@@ -53,7 +54,7 @@ class MissionBriefNotificationsIntegrationTest {
         missions.createTable();
         ghost = agents.addRecord("Ghost", "1990-01-01", null, null, facility).getId();
         int brief = briefs.addRecord("Original", "2020-01-01", "Text").getId();
-        mission = missions.addRecord("Recon", new int[]{brief}, new int[]{ghost}, facility).getId();
+        mission = missions.addRecord("Recon", new int[]{brief}, new int[]{ghost}, facility, MissionRuleId.MOSCOW, true).getId();
         users = new SqliteUserAccountStore(url);
         accounts = mock(UserAccountManager.class);
         when(accounts.hasUsers()).thenReturn(true);

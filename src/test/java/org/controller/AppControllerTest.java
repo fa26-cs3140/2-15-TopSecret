@@ -9,6 +9,7 @@ import org.model.AuditLogEntry;
 import org.managers.AuditLogService;
 import org.model.RecordType;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -314,7 +315,7 @@ class AppControllerTest {
     void adminUpdatesMissionAndReplacesAssignments() {
         when(changes.update(anyInt(), any(), any())).thenReturn(true);
         when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(4, "Op", new int[]{1},
-                new int[]{2}, 1)));
+                new int[]{2}, 1, MissionRuleId.MOSCOW, true)));
         when(briefManager.getRecords("id", "%")).thenReturn(List.of(new Brief(3, "Three", "2020-01-03", "c", null)));
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(1, "Blackwood Annex", "BA", 1)));
 
@@ -366,7 +367,7 @@ class AppControllerTest {
         when(briefManager.getRecords("id", "%")).thenReturn(List.of(new Brief(1, "Op", "2020-01-01", "Go", null)));
         when(agentManager.getRecords("id", "%")).thenReturn(List.of(new Agent(2, "Ghost", "1992-11-22", null, null, 3)));
         when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(4, "Joint", new int[]{1, 2},
-                new int[]{}, 1)));
+                new int[]{}, 1, MissionRuleId.MOSCOW, true)));
 
         assertEquals(Map.of("title", "Op", "date", "2020-01-01", "text", "Go"), controller.formValues(RecordType.BRIEF, 1));
         assertEquals(Map.of("name", "Ghost", "dateOfBirth", "1992-11-22", "dateOfDeath", "", "notes", "",
@@ -409,7 +410,7 @@ class AppControllerTest {
         when(facilityManager.getCountries()).thenReturn(List.of(country));
         when(facilityManager.getCountry(62)).thenReturn(country);
         when(missionManager.getRecords("id", "%")).thenReturn(List.of(
-                new Mission(7, "Recon", new int[0], new int[0], 1)));
+                new Mission(7, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true)));
         assertEquals("62. France", controller.listRecords(RecordType.COUNTRY));
         assertTrue(controller.readRecord(RecordType.COUNTRY, 62, standard).contains("France"));
         assertTrue(controller.readRecord(RecordType.MISSION, 7, standard).contains("Recon"));
@@ -424,7 +425,7 @@ class AppControllerTest {
         assertThrows(SecurityException.class, () -> controller.createMissionBrief(7, values, standard));
         assertThrows(IllegalArgumentException.class, () -> controller.createMissionBrief(7, values, admin));
         verifyNoInteractions(changes);
-        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true)));
         when(changes.createLinkedBrief(any(), eq(7), any())).thenReturn(42);
         assertEquals(42, controller.createMissionBrief(7, values, admin));
         verify(changes).createLinkedBrief(argThat(record -> record instanceof Brief brief
@@ -464,7 +465,7 @@ class AppControllerTest {
     @Test
     void missionDownloadReturnsOnlyLinkedBriefsAndAuditsReads() {
 
-        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[]{2}, new int[0], 1)));
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[]{2}, new int[0], 1, MissionRuleId.MOSCOW, true)));
 
         Brief brief = new Brief(2, "Notes", "2026-12-05", "Text", null);
 
@@ -530,7 +531,7 @@ class AppControllerTest {
     void missionDownloadReturnsEmptyListForExistingEmptyMission() {
         when(missionManager.
                 getRecords("id", "%"))
-                .thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+                .thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1, MissionRuleId.MOSCOW, true)));
 
         when(briefManager.getMissionBriefs(7)).thenReturn(List.of());
 
