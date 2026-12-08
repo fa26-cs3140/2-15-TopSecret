@@ -81,9 +81,38 @@ public class BriefManager extends IDatabaseManager<Brief>
         return briefs;
     }
 
-/**
- * addRecord() + Overloads
- */
+    public List<Brief> getMissionBriefs(int missionId) {
+        List<Brief> briefs = new ArrayList<>();
+
+        String sql = "SELECT b.* FROM briefs b "
+                        + "JOIN j_mission_briefs j ON b.id = j.briefId "
+                        + "WHERE j.missionId = ? ORDER BY b.id";
+
+        try (Connection connection = connect();
+             var statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, missionId);
+
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    briefs.add(new Brief(
+                            rows.getInt("id"),
+                            rows.getString("title"),
+                            rows.getString("date"),
+                            rows.getString("text"),
+                            (Integer) rows.getObject("mission_id")
+                    ));
+                }
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to read mission briefs.", failure);
+        }
+
+        return briefs;
+    }
+
+    /**
+     * addRecord() + Overloads
+     */
 
     /**
      * Adds a record to the databse, taking in a Brief object as its value.
