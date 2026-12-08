@@ -32,6 +32,7 @@ class RecordPersistenceUnitTest {
         when(prepared.executeUpdate()).thenReturn(1);
         when(statement.executeQuery("SELECT last_insert_rowid()")).thenReturn(generated);
         when(generated.getInt(1)).thenReturn(7);
+        when(prepared.executeQuery()).thenReturn(mock(ResultSet.class)); // the mission's agent is not Inactive or Dead
         var event = new RecordEditor.AuditEvent("admin", "CREATE", RecordType.BRIEF, LocalDateTime.now());
 
         try (MockedStatic<DriverManager> driver = mockStatic(DriverManager.class)) {
