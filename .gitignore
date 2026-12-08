@@ -7,6 +7,10 @@ build/
 
 # Per-user password files, created when accounts are made
 data/credentials-*.cip
+data/.credential-*.tmp
 
 # macOS folder metadata
 .DS_Store
+
+# Runtime agent portrait uploads (images stay outside SQLite and Git)
+data/portraits/

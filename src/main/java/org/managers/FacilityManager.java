@@ -188,9 +188,15 @@ public class FacilityManager extends IDatabaseManager<Facility>
         if (cleaned.isBlank()) {
             return null;
         }
-        return getCountries().stream()
-                .filter(country -> normalizeCountryName(country.getName()).contains(cleaned))
-                .findFirst().orElse(null);
+        List<Country> countries = getCountries();
+        List<Country> exact = countries.stream()
+                .filter(country -> normalizeCountryName(country.getName()).equals(cleaned)).toList();
+        if (!exact.isEmpty()) {
+            return exact.size() == 1 ? exact.getFirst() : null;
+        }
+        List<Country> partial = countries.stream()
+                .filter(country -> normalizeCountryName(country.getName()).contains(cleaned)).toList();
+        return partial.size() == 1 ? partial.getFirst() : null;
     }
 
     private static String normalizeCountryName(String name) {
@@ -231,11 +237,14 @@ public class FacilityManager extends IDatabaseManager<Facility>
     @Override 
     public int importTSV(String pathToTSV, String tableName, String dirOut, String dbOutName) throws IOException
     {
+        if (pathToTSV == null || pathToTSV.isBlank()) {
+            throw new IOException("TSV path cannot be blank.");
+        }
         // Remove trailing slashes from pathToTSV in an effort to reduce error
         if (pathToTSV.charAt(pathToTSV.length() - 1) == '\\' ||
                 pathToTSV.charAt(pathToTSV.length() - 1) == '/')
         {
-            String tmp = pathToTSV.substring(0, pathToTSV.length() - 2);
+            String tmp = pathToTSV.substring(0, pathToTSV.length() - 1);
             pathToTSV = tmp;
         }
 

@@ -71,4 +71,22 @@ class FormViewTest {
         assertTrue(blank.contains("<option value=\"\">Choose one</option>"));
         assertFalse(blank.contains("selected"));
     }
+    @Test
+    void inactiveMissionAgentsAreReadOnlyWhileOtherFieldsRemainEditable() {
+        String form = FormView.form("/missions/1/edit",
+                org.controller.RecordForms.fieldsFor(org.model.RecordType.MISSION),
+                java.util.Map.of("title", "Recon", "active", "false", "agentIds", ""), null);
+        String agentInput = form.lines().filter(line -> line.contains("name=\"agentIds\"")).findFirst().orElseThrow();
+        assertTrue(agentInput.contains("readonly"));
+        assertFalse(form.lines().filter(line -> line.contains("name=\"title\"")).findFirst().orElseThrow().contains("readonly"));
+    }
+
+    @Test
+    void checkboxAttributesHaveValidHtmlSeparators() {
+        String form = FormView.form("/save", java.util.List.of(
+                new FormField("active", "Active", FormField.Kind.CHECKBOX, false)),
+                java.util.Map.of("active", "true"), null);
+        assertTrue(form.contains("name=\"active\" value=\"true\""));
+    }
+
 }

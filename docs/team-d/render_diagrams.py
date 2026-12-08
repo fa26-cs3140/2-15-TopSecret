@@ -121,8 +121,8 @@ header(c, "Team D - Accounts and Sessions", "current account permissions are rel
 box(c, 34, 415, 185, 100, "LoginHandler / PageHandler", ["External HTTP boundary", "Session cookie -> authenticated actor"], True)
 box(c, 290, 405, 205, 120, "SessionManager", ["Random token -> in-memory Session", "30-minute sliding idle timeout", "List / revoke for current admins", "Cookie parsing and header helpers"])
 box(c, 565, 415, 193, 100, "AgencyInterface", ["External terminal boundary", "Option 12: list / revoke"], True)
-box(c, 290, 210, 205, 120, "UserAccountManager", ["Metadata via UserAccountStore", "Credential files via FileHandler", "Cipher encodes password envelope", "verifyLogin / changePassword"])
-box(c, 34, 210, 185, 120, "<<interface>> Account store", ["UserAccountStore", "SqliteUserAccountStore implements", "Username + administrator metadata"])
+box(c, 290, 210, 205, 120, "UserAccountManager", ["Username-only provisioning", "Owner sets password at first login", "Atomic ciphered credential files", "verifyLogin / changePassword"])
+box(c, 34, 210, 185, 120, "<<interface>> Account store", ["UserAccountStore; addFirstUser claim", "SqliteUserAccountStore implements", "Username + administrator metadata"])
 box(c, 565, 210, 193, 120, "FileHandler / Cipher", ["Existing file/cipher boundaries", "One ciphered file per username", "No SQLite password column"], True)
 box(c, 290, 75, 205, 70, "<<record>> SessionSummary", ["username, token, lastActivity"])
 arrow(c, (219, 465), (290, 465), "uses")
@@ -150,11 +150,13 @@ c.setFillColor(INK); c.setFont("Helvetica", 10)
 c.drawString(34, 155, "No new table: append J_MISSION_BRIEFS and reuse AGENT_MESSAGES read state.")
 c.drawString(34, 134, "Existing mission agents/briefs stay intact; failed writes leave no orphan brief or audit event.")
 c.drawString(34, 113, "Notification rendering does not mark messages read and grants no administrator inbox override.")
-footer(c, "Team B agent status/history is integrated; its completed implementation is retained unchanged.")
+box(c, 34, 43, 724, 45, "AgentPortraitHandler uses PortraitUpload and AgentPortraitStore (disk-only HW8 i)")
+footer(c, "Team B agent status/history is integrated; portraits add no SQLite entity or field.")
 c.save()
 
 # Build declaration appendix from compiled classes, then merge with overview.
 classes = [
+    "org.managers.AgentPortraitStore", "org.controller.AgentPortraitHandler", "org.controller.PortraitUpload",
     "org.controller.MissionBriefHandler", "org.model.messaging.MessageService",
     "org.controller.MessageWebHandler", "org.controller.messaging.MessageController", "org.view.HtmlPage",
     "org.managers.RecordImport", "org.managers.FileHandler",
@@ -257,7 +259,7 @@ notes = [
     "Multiplicities show physical FK optionality: nullable agent/country/junction references allow zero or one parent.",
     "Normal application mission links use positive IDs; SQL NULL remains possible in the existing junction DDL.",
     "Audit content identifiers are polymorphic text, not foreign keys to each record table. Sessions/passwords are not tables.",
-    "Messaging is a Team C integration boundary; its entity references are included without redefining that feature.",
+    "Portrait images are disk files keyed by AGENTS IDs, not SQLite entities or columns.",
 ]
 for i,line in enumerate(notes):c.drawString(34,101-i*13,line)
 footer(c,"Columns, types, constraints, and legacy fields are recorded separately in Team D DESIGN.md.")
@@ -302,5 +304,13 @@ c.setFillColor(INK);c.setFont("Helvetica",9)
 c.drawString(34,100,"A body-supplied mission ID cannot redirect a brief to another mission.")
 c.drawString(34,83,"Anonymous users authenticate; only administrators create briefs. Notifications never open messages.")
 footer(c,"Notification read failures show unavailable; restart preserves unread state in the existing message table.")
+c.showPage()
+header(c, "Team D - Agent Portrait Upload", "HW8 i: disk storage, authenticated viewing, administrator replacement")
+screen(34, 150, 350, 355, "Agent detail", nav + ["", "Name: Ghost", "[Portrait image: /agents/2/portrait]", "Status and mission history unchanged", "", "[Upload or replace portrait] (admin)", "Viewers see image, without edit link."])
+screen(408, 150, 350, 355, "Upload portrait for agent 2", nav + ["", "PNG or JPEG portrait (maximum 2 MiB)", "[Choose file...]", "[Save portrait] [Cancel -> agent 2]", "", "Invalid: show error, retain old image", "Success: redirect to agent detail", "No JavaScript; multipart file form"])
+c.setFillColor(INK); c.setFont("Helvetica", 9)
+c.drawString(34, 108, "Disk: data/portraits/2.png. Existing agent ID chooses the file; uploaded filenames are ignored.")
+c.drawString(34, 90, "Normalized PNG; 4 million pixels / 4096 pixels per side maximum; atomic replacement.")
+footer(c, "Portrait viewing requires login. Uploads require administrator permission; no portrait column or table.")
 c.save()
 print("Rendered TeamD-ClassDiagram.pdf, TeamD-ERD.pdf, TeamD-Wireframes.pdf")

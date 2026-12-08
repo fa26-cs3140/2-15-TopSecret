@@ -46,4 +46,19 @@ class CountryLookupUnitTest {
         assertThrows(IllegalArgumentException.class, () -> manager.addCountry(" "));
         verify(manager).insert("INSERT INTO countries (name) VALUES (?)", "Newland");
     }
+    @Test
+    void countryNamesPreferExactMatchesAndRejectAmbiguousFragments() {
+        var manager = mock(FacilityManager.class, CALLS_REAL_METHODS);
+        var south = new org.model.Country("South Sudan", 1, new Facility[0]);
+        var sudan = new org.model.Country("Sudan", 2, new Facility[0]);
+        doReturn(List.of(south, sudan)).when(manager).getCountries();
+        assertEquals(2, manager.getCountry(" sudan ").getID());
+        assertEquals(1, manager.getCountry("south").getID());
+        assertNull(manager.getCountry("sud"));
+        assertNull(manager.getCountry("nowhere"));
+        doReturn(List.of(sudan, new org.model.Country("SUDAN", 3, new Facility[0])))
+                .when(manager).getCountries();
+        assertNull(manager.getCountry("Sudan"));
+    }
+
 }

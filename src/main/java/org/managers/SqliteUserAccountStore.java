@@ -63,6 +63,21 @@ public class SqliteUserAccountStore implements UserAccountStore {
     }
 
     @Override
+    public boolean addFirstUser(UserAccount account) {
+        if (account == null || !account.isAdmin()) {
+            throw new IllegalArgumentException("The first account must be an administrator.");
+        }
+        String sql = "INSERT INTO users (username, is_admin) "
+                + "SELECT ?, 1 WHERE NOT EXISTS (SELECT 1 FROM users)";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, account.getUsername());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to create the first administrator.", failure);
+        }
+    }
+
+    @Override
     public UserAccount getUser(String username) {
         String sql = "SELECT username, is_admin FROM users WHERE username = ?";
         try (Connection connection = connect();

@@ -1,6 +1,9 @@
 package org.controller;
 
 import com.sun.net.httpserver.HttpExchange;
+import org.managers.AgentPortraitStore;
+import java.nio.file.Path;
+import java.util.Objects;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import org.managers.UserAccountManager;
@@ -25,12 +28,20 @@ public class WebServer {
     private HttpServer server;
     private java.util.concurrent.ExecutorService requests;
     private final MessageWebHandler messaging;
+    private final AgentPortraitStore portraits;
 
     public WebServer(AppController controller, UserAccountManager accounts, SessionManager sessions, int port) {
         this(controller, accounts, sessions, port, null);
     }
 
     public WebServer(AppController controller, UserAccountManager accounts, SessionManager sessions, int port, MessageWebHandler messaging) {
+        this(controller, accounts, sessions, port, messaging,
+                new AgentPortraitStore(Path.of("data", "portraits")));
+    }
+
+    public WebServer(AppController controller, UserAccountManager accounts, SessionManager sessions, int port,
+                     MessageWebHandler messaging, AgentPortraitStore portraits) {
+        this.portraits = Objects.requireNonNull(portraits);
         if (controller == null || accounts == null || sessions == null) {
             throw new IllegalArgumentException("Arguments cannot be null.");
         }
@@ -49,7 +60,7 @@ public class WebServer {
             throw new IllegalStateException("No user accounts exist. Create the first account in the terminal.");
         }
         LoginHandler login = new LoginHandler(accounts, sessions);
-        PageHandler pages = new PageHandler(controller, sessions, messaging);
+        PageHandler pages = new PageHandler(controller, sessions, messaging, portraits);
 
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/login", exchange -> handleSafely(exchange, login));

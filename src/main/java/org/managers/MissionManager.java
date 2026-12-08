@@ -474,6 +474,20 @@ public class MissionManager extends IDatabaseManager<Mission>
             s.addBatch(juncAgentSchema);
             s.addBatch(juncBriefSchema);
             s.executeBatch();
+            boolean rules = false;
+            boolean activity = false;
+            try (ResultSet columns = s.executeQuery("PRAGMA table_info(missions)")) {
+                while (columns.next()) {
+                    rules |= columns.getString("name").equals("ruleId");
+                    activity |= columns.getString("name").equals("active");
+                }
+            }
+            if (!rules) {
+                s.execute("ALTER TABLE missions ADD COLUMN ruleId INTEGER NOT NULL DEFAULT 1");
+            }
+            if (!activity) {
+                s.execute("ALTER TABLE missions ADD COLUMN active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))");
+            }
         } catch (SQLException e)
         {
             DebugHelper.debugPrintln(e.getMessage());
@@ -481,6 +495,42 @@ public class MissionManager extends IDatabaseManager<Mission>
         }
         // Needs j_mission_agents, so it comes after the tables above.
         new MissionHistoryStore(this.url).createTable();
+        try (Connection c = connect(); Statement statement = c.createStatement()) {
+            statement.execute("CREATE TRIGGER IF NOT EXISTS inactive_mission_insert_guard "
+                    + "BEFORE INSERT ON j_mission_agents "
+                    + "WHEN (SELECT active FROM missions WHERE id = NEW.missionId) = 0 "
+                    + "BEGIN SELECT RAISE(ABORT, 'Inactive missions cannot have agents assigned.'); END");
+            statement.execute("CREATE TRIGGER IF NOT EXISTS inactive_mission_update_guard "
+                    + "BEFORE UPDATE OF missionId ON j_mission_agents "
+                    + "WHEN (SELECT active FROM missions WHERE id = NEW.missionId) = 0 "
+                    + "BEGIN SELECT RAISE(ABORT, 'Inactive missions cannot have agents assigned.'); END");
+            statement.execute("CREATE TRIGGER IF NOT EXISTS inactive_mission_cleanup "
+                    + "AFTER UPDATE OF active ON missions WHEN NEW.active = 0 BEGIN "
+                    + "INSERT OR IGNORE INTO agent_mission_history (agentId, missionId) "
+                    + "SELECT agentId, missionId FROM j_mission_agents WHERE missionId = NEW.id AND agentId IS NOT NULL; "
+                    + "DELETE FROM j_mission_agents WHERE missionId = NEW.id; END");
+            // History was backfilled above; reconcile databases that already had inactive assignments.
+            boolean agentsExist;
+            try (ResultSet tables = statement.executeQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agents'")) {
+                agentsExist = tables.next();
+            }
+            if (agentsExist) {
+                statement.execute("DELETE FROM j_mission_agents WHERE missionId IN (SELECT id FROM missions WHERE active = 0)");
+                boolean statusesExist;
+                try (ResultSet columns = statement.executeQuery("SELECT 1 FROM pragma_table_info('agents') WHERE name='status'")) {
+                    statusesExist = columns.next();
+                }
+                if (statusesExist) {
+                    statement.execute("CREATE TRIGGER IF NOT EXISTS inactive_agent_cleanup "
+                            + "AFTER UPDATE OF status ON agents WHEN NEW.status <> 'Active' BEGIN "
+                            + "INSERT OR IGNORE INTO agent_mission_history (agentId, missionId) "
+                            + "SELECT agentId, missionId FROM j_mission_agents WHERE agentId = NEW.id; "
+                            + "DELETE FROM j_mission_agents WHERE agentId = NEW.id; END");
+                }
+            }
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to initialize mission activity constraints.", failure);
+        }
     }
 
     /**

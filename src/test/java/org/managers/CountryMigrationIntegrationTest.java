@@ -59,4 +59,13 @@ class CountryMigrationIntegrationTest {
         assertEquals(Countries.values().length + 1, manager.getCountries().size());
         assertEquals(country.getID(), manager.getCountry("O'Brien").getID());
     }
+    @Test
+    void seededExactCountryNamesCannotResolveToAnotherCountry() {
+        var manager = new FacilityManager("jdbc:sqlite:" + directory.resolve("exact.db"));
+        manager.createTable();
+        assertEquals("Sudan", manager.getCountry("Sudan").getName());
+        assertEquals("Guinea", manager.getCountry("Guinea").getName());
+        assertNull(manager.getCountry("guin"));
+    }
+
 }

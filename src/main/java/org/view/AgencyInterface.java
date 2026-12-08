@@ -84,7 +84,7 @@ public class AgencyInterface {
                     case "2" -> runTypeMenu(RecordType.AGENT);
                     case "3" -> runTypeMenu(RecordType.FACILITY);
                     case "4" -> runTypeMenu(RecordType.MISSION);
-                    case "5" -> userCreationMenu();
+                    case "5" -> { if (isAdmin()) userCreationMenu(); else invalidSelection(); }
                     case "6" -> { if (isAdmin()) displayAuditLog(); else invalidSelection(); }
                     case "7" -> { if (isAdmin()) userPromotionMenu(); else invalidSelection(); }
                     case "8" -> changePasswordMenu();
@@ -99,6 +99,8 @@ public class AgencyInterface {
             }
         } catch (NoSuchElementException e) {
             // Input ran out; stop quietly.
+        } catch (IllegalStateException unavailable) {
+            output.println("Agency storage is temporarily unavailable. Please sign in again later.");
         }
     }
 
@@ -109,8 +111,9 @@ public class AgencyInterface {
     }
 
     public void displayMainMenu() {
-        output.println("\nTop Secret Main Menu\n1. Briefs\n2. Agents\n3. Facilities\n4. Missions\n5. Create User");
+        output.println("\nTop Secret Main Menu\n1. Briefs\n2. Agents\n3. Facilities\n4. Missions");
         if (isAdmin()) {
+            output.println("5. Create User");
             output.println("6. Review audit log");
             output.println("7. Manage User Permissions");
         }
@@ -183,6 +186,7 @@ public class AgencyInterface {
             // Cannot import missions
             if (type != RecordType.MISSION && type != RecordType.COUNTRY) output.println("4. Import");
             if (type == RecordType.MISSION) output.println("4. Toggle Active Status");
+            output.println("5. Edit");
         }
         output.print("0. Back\nSelect an option: ");
     }
@@ -268,7 +272,7 @@ public class AgencyInterface {
         output.println(this.SEPARATOR);
         output.println("User Creation Menu");
         String username = promptUntilValid("Username: ", uManager::isValidUsername,
-                "Usernames need 3+ lowercase letters, numbers, hyphens, or underscores.");
+                "Usernames need 3+ letters, numbers, hyphens, or underscores.");
         String password = promptNewPassword();
         output.println(this.SEPARATOR);
 
@@ -280,7 +284,7 @@ public class AgencyInterface {
     {
         output.println(this.SEPARATOR);
         output.print("Current password: ");
-        if (!uManager.verifyLogin(currentUser.getUsername(), readLine()))
+        if (!uManager.verifyLogin(currentUser.getUsername(), scanner.nextLine()))
         {
             output.println("Incorrect password. Password not changed.");
             output.println(this.SEPARATOR);
@@ -294,8 +298,14 @@ public class AgencyInterface {
 
     private String promptNewPassword()
     {
-        return promptUntilValid("Password: ", uManager::isValidPassword,
-                "Passwords need 5+ characters with uppercase and lowercase letters.");
+        while (true) {
+            output.print("Password: ");
+            String password = scanner.nextLine();
+            if (uManager.isValidPassword(password)) {
+                return password;
+            }
+            output.println("Passwords need 5+ characters with uppercase and lowercase letters.");
+        }
     }
 
     private String promptUntilValid(String label, Predicate<String> isValid, String rules)
@@ -322,19 +332,29 @@ public class AgencyInterface {
     {
         output.println(this.SEPARATOR);
         output.println("Create new user account");
-        String[] data = this.userCreationPrompt();
+        String username = promptUntilValid("Username: ", uManager::isValidUsername,
+                "Usernames need 3+ letters, numbers, hyphens, or underscores.");
+        // Reload permissions after input, in case another administrator demoted us.
+        if (!isAdmin()) {
+            output.println("Access denied. Only administrators can create users.");
+            return;
+        }
         try
         {
-            uManager.createUser(data[0], false);
+            uManager.createUser(username, false);
         }
-        catch (IllegalArgumentException e)
+        catch (IllegalArgumentException | IllegalStateException e)
         {
             output.println("Unable to create user: " + e.getMessage());
             output.println(this.SEPARATOR);
             return;
         }
-        uManager.createCredentials(data[0], data[1]);
-        auditLog.log(currentUser.getUsername(), "CREATE", "USER", data[0]);
+        output.println("User created. They must choose their password at their first terminal login.");
+        try {
+            auditLog.log(currentUser.getUsername(), "CREATE", "USER", username);
+        } catch (IllegalStateException unavailable) {
+            output.println("User created, but audit recording is temporarily unavailable.");
+        }
         output.println(this.SEPARATOR);
     }
 
@@ -400,37 +420,28 @@ public class AgencyInterface {
             output.println("Access denied. Only administrators can manage permissions.");
             return;
         }
-        if (option == 1) // Grant admin 
-        {
-            if (!selectedUser.isAdmin())
-            {
-                output.println("Promoted %s to admin".formatted(selectedUser.getUsername()));
-                selectedUser.setAdmin(true);
-                uManager.setUserAdmin(selectedUser.getUsername(), true);
-            }
-            else
-            {
-                output.println("User %s is already an admin".formatted(selectedUser.getUsername()));
+        boolean grantAdmin = option == 1;
+        if (selectedUser.isAdmin() == grantAdmin) {
+            output.println(grantAdmin ? "User is already an admin." : "User is already a standard user.");
+            return;
+        }
+        try {
+            if (!uManager.setUserAdmin(selectedUser.getUsername(), grantAdmin)) {
+                output.println("Unable to update permissions. Refresh the account and try again.");
                 return;
             }
+        } catch (IllegalArgumentException | IllegalStateException unavailable) {
+            output.println("Unable to update permissions: " + unavailable.getMessage());
+            return;
         }
-        else if (option == 2) // Revoke admin
-        {
-            if (!selectedUser.isAdmin())
-            {
-                output.println("User %s is already not an admin".formatted(selectedUser.getUsername()));
-                return;
-            }
-            else
-            {
-                output.println("Demoted %s from admin".formatted(selectedUser.getUsername()));
-                selectedUser.setAdmin(false);
-                uManager.setUserAdmin(selectedUser.getUsername(), false);
-            }
+        selectedUser.setAdmin(grantAdmin);
+        output.println((grantAdmin ? "Promoted " : "Demoted ") + selectedUser.getUsername());
+        try {
+            auditLog.log(currentUser.getUsername(), "ACCOUNT", grantAdmin ? "PROMOTION" : "DEMOTION",
+                    selectedUser.getUsername());
+        } catch (IllegalStateException unavailable) {
+            output.println("Permissions updated, but audit recording is temporarily unavailable.");
         }
-        // Log the event
-        String contentType = selectedUser.isAdmin() ? "PROMOTION" : "DEMOTION";
-        auditLog.log(currentUser.getUsername(), "ACCOUNT", contentType, selectedUser.getUsername());
     }
 
     public String[] userSelectionPrompt()
@@ -441,11 +452,17 @@ public class AgencyInterface {
         String username = readLine();
         // Return null if no username to signal ending the program
         if (username.isBlank()) return null;
-        output.print("Password: ");
-        String password = readLine();
+        String password;
+        if (uManager.getUser(username) != null && !uManager.passwordExists(username)) {
+            output.println("First login: choose your own password.");
+            password = promptNewPassword();
+        } else {
+            output.print("Password: ");
+            password = scanner.nextLine();
+        }
         output.println(this.SEPARATOR);
 
-        return new String[] { username, password  };
+        return new String[] { username, password };
     }
 
     public void message(String message)
@@ -471,9 +488,46 @@ public class AgencyInterface {
                                 else if (isAdmin() && type == RecordType.MISSION) missionToggleActive();
                                 else invalidSelection(); 
                             }
+                case "5" -> { if (isAdmin()) editRecord(type); else invalidSelection(); }
                 case "0" -> { return; }
                 default -> invalidSelection();
             }
+        }
+    }
+
+    private void editRecord(RecordType type) {
+        Integer id = readId("Record ID to edit: ");
+        if (id == null) {
+            return;
+        }
+        Map<String, String> current = controller.formValues(type, id);
+        if (current == null) {
+            output.println("Record not found.");
+            return;
+        }
+        output.println(controller.readRecord(type, id, currentUser));
+        output.println("Blank keeps the current value; /clear empties a field; /cancel cancels the edit.");
+        Map<String, String> edited = new java.util.LinkedHashMap<>(current);
+        for (FormField field : org.controller.RecordForms.fieldsFor(type)) {
+            String choices = field.options().isEmpty() ? "" : " choices: "
+                    + (field.optionLabels().isEmpty() ? field.options() : field.optionLabels());
+            output.print(field.label() + " [" + current.getOrDefault(field.name(), "") + "]" + choices + ": ");
+            String value = scanner.nextLine();
+            if (value.equalsIgnoreCase("/cancel")) {
+                output.println("Edit cancelled.");
+                return;
+            }
+            if (value.equalsIgnoreCase("/clear")) {
+                edited.put(field.name(), "");
+            } else if (!value.isEmpty()) {
+                edited.put(field.name(), value);
+            }
+        }
+        try {
+            controller.updateRecord(type, id, edited, uManager.getUser(currentUser.getUsername()));
+            output.println("Record updated.");
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            output.println("Unable to edit: " + failure.getMessage());
         }
     }
 
@@ -481,7 +535,7 @@ public class AgencyInterface {
     private boolean missionToggleActive()
     {
         output.println(this.SEPARATOR);
-        if (mManager.getRecords("id", "1").size() == 0)
+        if (mManager.getRecords("id", "%").isEmpty())
         {
             output.println("No available missions.");
             return false;
@@ -511,8 +565,11 @@ public class AgencyInterface {
 
         // By this point we can be certain there is at least 1 mission in ms
         Mission m = ms.get(0);
-        mManager.updateRecord("id", String.valueOf(m.getId()), 
-                              "active", String.valueOf(m.isActive() ? 0 : 1)); // inverts isActive
+        if (!Boolean.TRUE.equals(mManager.updateRecord("id", String.valueOf(m.getId()),
+                "active", String.valueOf(m.isActive() ? 0 : 1)))) {
+            output.println("Unable to change mission status. Refresh the mission and try again.");
+            return false;
+        }
         String activeStatus = !m.isActive() ? "TRUE" : "FALSE"; // checks inverse
         output.println("Set active status of mission \"%s\" to %s".formatted(m.getTitle(), activeStatus));
         return true; // Successful operation

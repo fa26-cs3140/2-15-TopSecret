@@ -38,4 +38,33 @@ class TopSecretTest {
             System.setErr(previous);
         }
     }
+    @Test
+    void helpWorksWithoutAccountsOrAKeyAndSupportsAnyArgumentPosition() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream previous = System.out;
+        try (var files = mockConstruction(org.managers.FileHandler.class);
+             var controls = mockConstruction(ProgramControl.class)) {
+            System.setOut(new PrintStream(output));
+            TopSecret.main(new String[]{"-web", "-h"});
+            assertTrue(output.toString().contains("Usage:"));
+            assertTrue(controls.constructed().isEmpty());
+        } finally {
+            System.setOut(previous);
+        }
+    }
+
+    @Test
+    void helpUsesTheSuppliedCurrentDocumentation() {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream previous = System.out;
+        try (var files = mockConstruction(org.managers.FileHandler.class, (mock, context) ->
+                when(mock.readFile("help.txt")).thenReturn("Current help"))) {
+            System.setOut(new PrintStream(output));
+            TopSecret.main(new String[]{"-h"});
+            assertTrue(output.toString().contains("Current help"));
+        } finally {
+            System.setOut(previous);
+        }
+    }
+
 }

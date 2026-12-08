@@ -46,7 +46,7 @@ public final class FormView {
         String common = "id=\"" + field.name() + "\" name=\"" + field.name() + "\"" + (field.required() ? " required" : "");
         String safe = HtmlPage.escape(value);
 
-        String readonly = isreadonly ? " readonly" : ""; 
+        String readonly = isreadonly ? " readonly" : "";
 
         if (field.kind() == FormField.Kind.TEXTAREA) {
             return "<textarea " + common + " rows=\"5\">" + safe + "</textarea>";
@@ -57,7 +57,7 @@ public final class FormView {
         if (field.kind() == FormField.Kind.CHECKBOX) {
             boolean checked = "true".equalsIgnoreCase(value) || "1".equalsIgnoreCase(value);
 
-            return "<input type=\"checkbox\" " + common + "value=\"true\"" + (checked ? " checked" : "") + ">";
+            return "<input type=\"checkbox\" " + common + " value=\"true\"" + (checked ? " checked" : "") + ">";
         }
         String type = switch (field.kind()) {
             case DATE -> "date";
@@ -73,7 +73,8 @@ public final class FormView {
         for (String option : field.options()) {
             String safe = HtmlPage.escape(option);
             html.append("<option value=\"").append(safe).append("\"")
-                .append(option.equals(value) ? " selected" : "").append(">").append(safe).append("</option>\n");
+                .append(option.equals(value) ? " selected" : "").append(">")
+                .append(HtmlPage.escape(field.optionLabels().getOrDefault(option, option))).append("</option>\n");
         }
         return html.append("</select>").toString();
     }

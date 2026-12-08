@@ -162,11 +162,14 @@ public class BriefManager extends IDatabaseManager<Brief>
     @Override
     public int importTSV(String pathToTSV, String tableName, String dirOut, String dbOutName) throws IOException
     {
+        if (pathToTSV == null || pathToTSV.isBlank()) {
+            throw new IOException("TSV path cannot be blank.");
+        }
         // Remove trailing slashes from pathToTSV in an effort to reduce error
         if (pathToTSV.charAt(pathToTSV.length() - 1) == '\\' ||
                 pathToTSV.charAt(pathToTSV.length() - 1) == '/')
         {
-            String tmp = pathToTSV.substring(0, pathToTSV.length() - 2);
+            String tmp = pathToTSV.substring(0, pathToTSV.length() - 1);
             pathToTSV = tmp;
         }
 

@@ -39,7 +39,7 @@ def simplify(text):
 def parse_class(fq):
     text = subprocess.run(["javap", "-p", "-cp", str(root), fq], capture_output=True, text=True).stdout
     lines = [simplify(l.strip()) for l in text.splitlines() if l.strip() and not l.startswith("Compiled")]
-    header, name = lines[0], fq.rsplit(".", 1)[1]
+    header, name = lines[0], fq.rsplit(".", 1)[1].replace("$", ".")
     kind = ("interface" if " interface " in header else "enum" if "extends Enum" in header
             else "record" if "extends Record" in header else
             "abstract class" if "abstract class" in header else "class")
@@ -51,7 +51,7 @@ def parse_class(fq):
              generic=(re.search(r"class \w+(<\w+>)", header) or [None, ""])[1])
     for line in lines[1:-1]:
         line = line.rstrip(";")
-        if re.search(r"lambda\.|\$VALUES|\$values|^static \{\}|Object addRecord\(Object\)", line):
+        if re.search(r"lambda\.|\$VALUES|\$values|\.VALUES|\.values\(|^static \{\}|Object addRecord\(Object\)", line):
             continue
         if kind == "record" and re.search(r"(toString|hashCode|equals)\(", line):
             continue
@@ -91,7 +91,7 @@ for c in classes.values():
     for sig, _ in c["fields"]:
         typ = sig.split(": ", 1)[1]
         for other in classes:
-            if other != c["name"] and re.search(rf"(?<![\w.]){re.escape(other)}\b", typ):
+            if other != c["name"] and re.search(rf"(?<![\w.]){re.escape(other)}(?![\w.])", typ):
                 many = "[*]" if re.search(r"\[\]|List|Map", typ) else ""
                 assoc.append((c["name"], other, sig.split(": ")[0][2:], many))
 
@@ -123,6 +123,8 @@ def box(c):
 # Drawn overview: top-left corners on a 1350 x 820 canvas, placed so no line runs through another box.
 W, H = 120, 30
 POS = {
+    "AgentPortraitHandler": (1070, 65), "PortraitUpload": (1090, 130),
+    "AgentPortraitStore": (20, 530), "FileHandler": (185, 537),
     "MissionBriefHandler": (700, 355),
     "MessageWebHandler": (447, 34), "LaunchOptions": (707, 44), "RelatedRecordView": (180, 49),
     "ProgramControl": (717, 94), "MessageHtmlView": (132, 99), "MessageController": (422, 114), "MessageView":
@@ -140,16 +142,21 @@ POS = {
     "AgentStatus": (702, 767), "Country": (132, 772), "SqliteMessageStore": (322, 772),
 }
 WIDE = {
+    "AgentPortraitHandler": 150, "AgentPortraitStore": 150,
     "AuthenticatedMessageService": 190, "TerminalMessageView": 140, "UserAccountManager": 135,
     "SqliteMessageStore": 118, "RelatedRecordView": 140, "MessageHtmlView": 140, "MessageWebHandler": 125,
     "RecordRelationships": 140, "SqliteRecordStore": 125, "MissionHistoryStore": 140, "MissionHistoryView": 140,
     "MissionHistoryEntry": 140, "RecordEditor.Store": 130,
 }
-EDGES = [  # (from, to, kind): inh = extends, real = implements, assoc = holds a reference, dep = creates/calls
+EDGES = [
+    ("PageHandler", "AgentPortraitHandler", "assoc"), ("AgentPortraitHandler", "AppController", "assoc"),
+    ("AgentPortraitHandler", "AgentPortraitStore", "assoc"), ("AgentPortraitHandler", "PortraitUpload", "dep"),
+    ("WebServer", "AgentPortraitStore", "assoc"),  # (from, to, kind): inh = extends, real = implements, assoc = holds a reference, dep = creates/calls
     ("BriefManager", "IDatabaseManager", "inh"), ("AgentManager", "IDatabaseManager", "inh"),
     ("FacilityManager", "IDatabaseManager", "inh"), ("MissionManager", "IDatabaseManager", "inh"),
     ("TerminalMessageView", "MessageView", "real"), ("AuthenticatedMessageService", "MessageService", "real"),
-    ("TopSecret", "ProgramControl", "dep"), ("ProgramControl", "LaunchOptions", "dep"),
+    ("TopSecret", "ProgramControl", "dep"), ("TopSecret", "FileHandler", "dep"),
+    ("ProgramControl", "FileHandler", "assoc"), ("UserAccountManager", "FileHandler", "assoc"), ("ProgramControl", "LaunchOptions", "dep"),
     ("ProgramControl", "AgencyInterface", "dep"), ("ProgramControl", "WebServer", "dep"),
     ("WebServer", "LoginHandler", "dep"), ("WebServer", "PageHandler", "dep"), ("WebServer", "SessionManager", "assoc"),
     ("LoginHandler", "SessionManager", "assoc"), ("PageHandler", "SessionManager", "assoc"),

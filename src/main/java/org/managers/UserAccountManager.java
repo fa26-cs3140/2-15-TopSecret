@@ -30,7 +30,7 @@ public class UserAccountManager implements CredentialManager {
     }
 
     public boolean isValidUsername(String username) {
-        return username != null && username.matches("^[a-z0-9_-]{3,}$");
+        return username != null && username.matches("^[A-Za-z0-9_-]{3,}$");
     }
 
     public boolean isValidPassword(String password) {
@@ -120,12 +120,15 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username)) {
             throw new IllegalArgumentException("Invalid username.");
         }
-        if (!writePassword(username, password)) {
-            fileHandler.deleteFile(credentialFile(username));
+        if (!writePassword(username, password, false)) {
             throw new IllegalStateException("Unable to save password.");
         }
         try {
-            return createUser(username, true);
+            UserAccount account = new UserAccount(username, true);
+            if (!accountStore.addFirstUser(account)) {
+                throw new IllegalStateException("A user account already exists.");
+            }
+            return account;
         } catch (RuntimeException failure) {
             fileHandler.deleteFile(credentialFile(username));
             throw failure;
@@ -154,7 +157,7 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username) || accountStore.getUser(username) == null || passwordExists(username) || !isValidPassword(password)) {
             return false;
         }
-        return writePassword(username, password);
+        return writePassword(username, password, false);
     }
 
     public boolean verifyLogin(String username, String password) {
@@ -172,16 +175,26 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username) || accountStore.getUser(username) == null || !isValidPassword(newPassword)) {
             return false;
         }
-        return writePassword(username, newPassword);
+        return writePassword(username, newPassword, true);
     }
 
-    private boolean writePassword(String username, String password) {
-        return fileHandler.writeFile(credentialFile(username), cipher.cipher(wrapPassword(password)));
+    private boolean writePassword(String username, String password, boolean replaceExisting) {
+        return fileHandler.writeFileAtomically(credentialFile(username), cipher.cipher(wrapPassword(password)), replaceExisting);
     }
 
     private String credentialFile(String username) {
         // SQLite usernames are case-sensitive; filenames must stay distinct even on macOS.
-        return "credentials-" + HexFormat.of().formatHex(username.getBytes(StandardCharsets.UTF_8)) + ".cip";
+        byte[] identity = username.getBytes(StandardCharsets.UTF_8);
+        if (identity.length <= 112) {
+            return "credentials-" + HexFormat.of().formatHex(identity) + ".cip";
+        }
+        // Preserve every existing short-name path; long valid usernames must also fit filesystem limits.
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(identity);
+            return "credentials-sha256-" + HexFormat.of().formatHex(digest) + ".cip";
+        } catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException("The required SHA-256 algorithm is unavailable.", unavailable);
+        }
     }
 
     private String wrapPassword(String password) {

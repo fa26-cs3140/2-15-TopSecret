@@ -54,7 +54,7 @@ class UserAccountManagerTest {
         assertFalse(manager.isValidUsername("ab"));
         assertFalse(manager.isValidUsername("bad name"));
         assertFalse(manager.isValidUsername("bad!"));
-        assertFalse(manager.isValidUsername("Ghost"));
+        assertTrue(manager.isValidUsername("Ghost"));
     }
 
     @Test
@@ -106,15 +106,14 @@ class UserAccountManagerTest {
     @Test
     void createFirstUserCreatesAdminAndEncryptedPassword() {
         when(store.hasUsers()).thenReturn(false);
-        when(store.getUser("first_user")).thenReturn(null);
-        when(store.addUser(any(UserAccount.class))).thenReturn(true);
+        when(store.addFirstUser(any(UserAccount.class))).thenReturn(true);
         when(cipher.cipher("PWD:Alpha1:END")).thenReturn("encrypted");
-        when(fileHandler.writeFile("credentials-66697273745f75736572.cip", "encrypted")).thenReturn(true);
+        when(fileHandler.writeFileAtomically("credentials-66697273745f75736572.cip", "encrypted", false)).thenReturn(true);
 
         UserAccount account = manager.createFirstUser("first_user", "Alpha1");
 
         assertTrue(account.isAdmin());
-        verify(fileHandler).writeFile("credentials-66697273745f75736572.cip", "encrypted");
+        verify(fileHandler).writeFileAtomically("credentials-66697273745f75736572.cip", "encrypted", false);
     }
 
     @Test
@@ -129,7 +128,7 @@ class UserAccountManagerTest {
                 () -> manager.createFirstUser("first_user", "lower"));
 
         when(cipher.cipher("PWD:Alpha1:END")).thenReturn("encrypted");
-        when(fileHandler.writeFile("credentials-66697273745f75736572.cip", "encrypted")).thenReturn(false);
+        when(fileHandler.writeFileAtomically("credentials-66697273745f75736572.cip", "encrypted", false)).thenReturn(false);
         assertThrows(IllegalStateException.class,
                 () -> manager.createFirstUser("first_user", "Alpha1"));
     }
@@ -158,7 +157,7 @@ class UserAccountManagerTest {
         when(store.getUser("agent_7")).thenReturn(new UserAccount("agent_7", false));
         when(fileHandler.getAvailableFiles()).thenReturn(List.of());
         when(cipher.cipher("PWD:Alpha1:END")).thenReturn("encrypted");
-        when(fileHandler.writeFile("credentials-6167656e745f37.cip", "encrypted")).thenReturn(true);
+        when(fileHandler.writeFileAtomically("credentials-6167656e745f37.cip", "encrypted", false)).thenReturn(true);
 
         assertTrue(manager.setInitialPassword("agent_7", "Alpha1"));
 
@@ -193,7 +192,7 @@ class UserAccountManagerTest {
     void changePasswordValidatesUserAndPasswordThenWritesEncryptedFile() {
         when(store.getUser("agent_7")).thenReturn(new UserAccount("agent_7", false));
         when(cipher.cipher("PWD:Bravo2:END")).thenReturn("encrypted2");
-        when(fileHandler.writeFile("credentials-6167656e745f37.cip", "encrypted2")).thenReturn(true);
+        when(fileHandler.writeFileAtomically("credentials-6167656e745f37.cip", "encrypted2", true)).thenReturn(true);
 
         assertTrue(manager.changePassword("agent_7", "Bravo2"));
 
@@ -218,12 +217,12 @@ class UserAccountManagerTest {
 
     @Test
     void credentialInterfaceBootstrapsFirstAdmin() {
-        when(store.addUser(any())).thenReturn(true);
+        when(store.addFirstUser(any())).thenReturn(true);
         when(cipher.cipher("PWD:Alpha1:END")).thenReturn("encrypted");
-        when(fileHandler.writeFile("credentials-66697273745f75736572.cip", "encrypted")).thenReturn(true);
+        when(fileHandler.writeFileAtomically("credentials-66697273745f75736572.cip", "encrypted", false)).thenReturn(true);
         assertTrue(manager.createCredentials("first_user", "Alpha1"));
         var captor = org.mockito.ArgumentCaptor.forClass(UserAccount.class);
-        verify(store).addUser(captor.capture());
+        verify(store).addFirstUser(captor.capture());
         assertTrue(captor.getValue().isAdmin());
     }
 
@@ -237,8 +236,20 @@ class UserAccountManagerTest {
     @Test
     void firstAccountStoreFailureRemovesTheSavedCredentialFile() {
         when(cipher.cipher("PWD:Alpha1:END")).thenReturn("encrypted");
-        when(fileHandler.writeFile(anyString(), eq("encrypted"))).thenReturn(true);
+        when(fileHandler.writeFileAtomically(anyString(), eq("encrypted"), eq(false))).thenReturn(true);
         assertThrows(IllegalStateException.class, () -> manager.createFirstUser("fresh", "Alpha1"));
         verify(fileHandler).deleteFile("credentials-6672657368.cip");
+    }
+
+    @Test
+    void roleUpdatesDelegateAndCaseVariantProvisioningDoesNotWriteFiles() {
+        assertThrows(IllegalArgumentException.class, () -> manager.setUserAdmin("Bad!", true));
+        when(store.setAdmin("ghost", true)).thenReturn(true);
+        assertTrue(manager.setUserAdmin("ghost", true));
+        verify(store).setAdmin("ghost", true);
+        when(store.getUsers()).thenReturn(List.of(new UserAccount("Ghost", false)));
+        assertThrows(IllegalArgumentException.class, () -> manager.createUser("ghost", false));
+        verify(store, never()).addUser(any());
+        verifyNoInteractions(fileHandler, cipher);
     }
 }

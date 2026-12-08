@@ -28,16 +28,27 @@ public class ProgramControl {
 
     public ProgramControl() {
         this.fileHandler = new FileHandler();
+        String keyContents = fileHandler.readFile("key.txt");
+        if (keyContents == null) {
+            throw new IllegalStateException("Missing data/key.txt. Run from the repository root or restore the original key file.");
+        }
+        Cipher cipher;
+        try {
+            String[] stringKeys = keyContents.split("\\R");
+            if (stringKeys.length < 2) {
+                throw new IllegalArgumentException("Two cipher mappings are required.");
+            }
+            // The legacy key book can contain additional mappings; accounts use the first pair.
+            // Retain the mapping direction used by existing credential files.
+            cipher = new Cipher(new CipherKey(stringKeys[1] + "\n" + stringKeys[0]));
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalStateException("Invalid data/key.txt. Restore the original key before signing in.", invalid);
+        }
         this.briefManager = new BriefManager(this.databaseURL);
         this.agentManager = new AgentManager(this.databaseURL);
         this.facilityManager = new FacilityManager(this.databaseURL);
         this.missionManager = new MissionManager(this.databaseURL);
         this.auditLogger = new AuditLogManager(this.databaseURL);
-
-        // TODO: Figure out how cipher works
-        String[] stringKeys = fileHandler.readFile("key.txt").split("\n");
-        CipherKey cipKey = new CipherKey(stringKeys[1] + "\n" + stringKeys[0]);
-        Cipher cipher = new Cipher(cipKey);
         this.userManager = new UserAccountManager(this.databaseURL, fileHandler, cipher);
     }
 
@@ -97,39 +108,8 @@ public class ProgramControl {
             new AgencyInterface(this.agentManager, this.facilityManager, this.briefManager, this.userManager, this.missionManager,
                                 this.auditLogger, new UserAccount("__DUMMY__", false), new Scanner(System.in), System.out);
 
-        if (!userManager.hasUsers())
-        {
-            // Prompt the user to create an account that will automatically be
-            // an admin
-            String[] data = ui.userCreationPrompt();
-            UserAccount user = userManager.createFirstUser(data[0], data[1]);
-            ui.setUser(user);
-        }
-        else
-        {
-            boolean loggedIn = false;
-            // Prompt the user to select an account OR to create a new account
-            while (!loggedIn)
-            {
-                String[] data = ui.userSelectionPrompt();
-                if (data == null) return;
-                String username = data[0];
-                String password = data[1];
-
-                if (userManager.verifyLogin(username, password))
-                {
-                    UserAccount user = userManager.getUser(username);
-                    ui.setUser(user);
-                    // Log the login event
-                    auditLogger.log(user.getUsername(), "LOGIN", "LOGIN", "x");
-                    loggedIn = true;
-                }
-                else
-                {
-                    ui.message("Invalid account information.");
-                    ui.message("Try again or enter empty username to exit.");
-                }
-            }
+        if (!authenticate(ui)) {
+            return;
         }
 
         // --change-password changes the password right after login
@@ -155,6 +135,44 @@ public class ProgramControl {
             if (managedServer != null) {
                 managedServer.stop();
             }
+        }
+    }
+
+    /** Bootstrap once, or authenticate the selected user; password setup stays in the terminal. */
+    boolean authenticate(AgencyInterface ui) {
+        try {
+            if (!userManager.hasUsers()) {
+                String[] data = ui.userCreationPrompt();
+                ui.setUser(userManager.createFirstUser(data[0], data[1]));
+                return true;
+            }
+            while (true) {
+                String[] data = ui.userSelectionPrompt();
+                if (data == null) {
+                    return false;
+                }
+                String username = data[0];
+                String password = data[1];
+                if (userManager.getUser(username) != null && !userManager.passwordExists(username)
+                        && !userManager.setInitialPassword(username, password)) {
+                    ui.message("Unable to set the initial password. Try again or contact an administrator.");
+                    continue;
+                }
+                UserAccount user = userManager.verifyLogin(username, password)
+                        ? userManager.getUser(username) : null;
+                if (user != null) {
+                    ui.setUser(user);
+                    auditLogger.log(user.getUsername(), "LOGIN", "LOGIN", "x");
+                    return true;
+                }
+                ui.message("Invalid account information.");
+                ui.message("Try again or enter empty username to exit.");
+            }
+        } catch (java.util.NoSuchElementException endOfInput) {
+            return false;
+        } catch (IllegalArgumentException | IllegalStateException unavailable) {
+            ui.message("Unable to sign in: " + unavailable.getMessage());
+            return false;
         }
     }
 

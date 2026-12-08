@@ -12,6 +12,8 @@ COMMAND-LINE OPTIONS
 --------------------
 -h                  Display this help message and exit.
 -web                Start the web interface at http://localhost:3002/.
+-web-admin          Authenticate in the terminal and run the web server alongside it.
+--change-password   Change your own password after terminal authentication.
 
 No option           Launch the terminal interface (default).
 
@@ -20,8 +22,11 @@ GETTING STARTED
 1. Build the application using: ./gradlew build
 2. Run the application from the project root directory.
 3. On first launch, create an administrator account.
-4. On subsequent launches, log in using your credentials.
-5. Select an option from the main menu to access a feature.
+4. Administrators create additional accounts by entering only a username.
+   New users choose their own password at their first terminal login.
+   Complete that setup before attempting web login.
+5. Existing users log in using their current password.
+6. Select an option from the main menu to access a feature.
 
 TERMINAL MENU
 -------------
@@ -29,7 +34,7 @@ Briefs               View and manage mission briefs.
 Agents               View and manage agency personnel.
 Facilities           View and manage agency facilities.
 Missions             View and manage missions and assignments.
-Create User          Create another user account.
+Create User          Provision a username only (administrator only).
 Review Audit Log     View recorded system activities (admin only).
 User Permissions     Manage user permissions (admin only).
 Change Password      Change your account password.
@@ -82,3 +87,10 @@ Launch with -web-admin to run the web server and terminal together.
 
 Administrators can use terminal option 12 to list active web
 sessions and revoke session tokens.
+TERMINAL EDITING
+----------------
+Administrators choose a record type, then 5. Edit and the record ID.
+Current values are shown. Blank keeps a value; /clear empties it; /cancel cancels.
+Validation, permissions and content/audit persistence use the same controller as the web.
+Passwords preserve literal spaces. Initial setup never resets an existing password.
+Missing/invalid data/key.txt is reported without replacing the original key.

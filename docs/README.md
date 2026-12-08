@@ -22,4 +22,9 @@ implemented login, records, mission-brief form,
 message inbox/compose/detail and unread transition, audit log, and terminal flows.
 Agent status/history wireframes describe the integrated g/h implementation.
 The schema includes agent_mission_history and persisted agent status.
+Account provisioning/first-login setup, administrator terminal editing and failure
+states are documented in the shared README and wireframes. The current test
+report records all resolved account and import/startup regressions.
 Superseded documentation remains available in Git history.
+
+- [Agent portraits: design, storage and current tests](team-d/hw8/portraits/DESIGN.md)
