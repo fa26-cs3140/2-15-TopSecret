@@ -404,6 +404,101 @@ class AuditedWebRecordsIntegrationTest {
         assertEquals(3, store.getAll().size());
     }
 
+    @Test
+    void downloadsOnlyLinkedBriefsForAuthenticatedUsers() throws Exception {
+
+        int facility = create("facilities", Map.of(
+                "name", "HQ",
+                "abbreviation", "HQ",
+                "countryId", "1"
+        ));
+
+        int brief = create("briefs", Map.of(
+                "title", "Quoted \"title\"",
+                "date", "2026-12-05",
+                "text", "Line 1\nLine 2\\path"
+        ));
+
+        int unrelated = create("briefs", Map.of(
+                "title", "Unrelated secret",
+                "date", "2026-12-05",
+                "text", "Not exported"
+        ));
+
+        int mission = create("missions", Map.of(
+                "title", "Recon",
+                "facilityId", "" + facility,
+                "briefIds", "" + brief
+        ));
+
+        int empty = create("missions", Map.of(
+                "title", "Empty",
+                "facilityId", "" + facility
+        ));
+
+        String path = "/missions/" + mission + "/briefs/download";
+
+        assertLink(get("/missions/" + mission, standardCookie), path);
+
+        var response = get(path, standardCookie);
+
+        assertEquals(200, response.statusCode());
+
+        assertEquals("application/json; charset=utf-8", response.headers().firstValue("Content-Type").orElseThrow());
+
+        assertEquals(
+                "attachment; filename=\"mission-" + mission + "-briefs.json\"",
+                response.headers().firstValue("Content-Disposition")
+                        .orElseThrow()
+        );
+
+        assertEquals(
+                "no-store",
+                response.headers().firstValue("Cache-Control").orElseThrow()
+        );
+
+        assertEquals("[{\"id\":" + brief
+                        + ",\"title\":\"Quoted \\\"title\\\"\","
+                        + "\"date\":\"2026-12-05\","
+                        + "\"text\":\"Line 1\\nLine 2\\\\path\","
+                        + "\"missionId\":" + mission + "}]",
+                response.body()
+        );
+
+        assertFalse(response.body().contains("Unrelated secret"));
+
+        assertEquals(200, get(path, cookie).statusCode());
+
+        assertEquals(
+                "[]",
+                get("/missions/" + empty + "/briefs/download", cookie).body()
+        );
+
+        assertEquals(
+                404,
+                get("/missions/999999/briefs/download", cookie).statusCode()
+        );
+
+        assertEquals(303, get(path, null).statusCode());
+        assertEquals(405, post(path, Map.of(), cookie).statusCode());
+
+        assertTrue(audit.getAuditLog().stream().anyMatch(e ->
+                e.getUsername().equals("ghost")
+                        && e.getAction().equals("READ")
+                        && e.getContentType().equals("BRIEF")
+                        && e.getContentIdentifier().equals("" + brief)
+        ));
+
+        edit("missions", mission, Map.of(
+                "title", "Recon",
+                "facilityId", "" + facility,
+                "briefIds", "" + unrelated
+        ));
+
+        assertTrue(get(path, cookie).body().contains("Unrelated secret"));
+        assertFalse(get(path, cookie).body().contains("Quoted"));
+    }
+
     private String login(String username, String password) throws Exception {
         HttpResponse<String> response = post("/login", Map.of("username", username, "password", password), null);
         assertEquals(303, response.statusCode());
