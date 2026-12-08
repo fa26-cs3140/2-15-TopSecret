@@ -432,4 +432,32 @@ class AppControllerTest {
                 && event.type() == RecordType.BRIEF && event.action().equals("CREATE")));
     }
 
+    @Test
+    void webAuditSortsByDateThenIdAndFiltersExactUsername() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(
+                new AuditLogEntry(3, "pat", "READ", "BRIEF", "three", date),
+                new AuditLogEntry(2, "pat2", "READ", "BRIEF", "other", date),
+                new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)
+        ));
+
+        String asc = controller.auditLog(admin, "pat", false);
+
+        assertTrue(asc.indexOf("one") < asc.indexOf("three"));
+        assertFalse(asc.contains("other"));
+
+        String desc = controller.auditLog(admin, "pat", true);
+
+        assertTrue(desc.indexOf("three") < desc.indexOf("one"));
+        assertTrue(controller.auditLog(admin, "", false).contains("other"));
+        assertTrue(controller.auditLog(admin, "nobody", false).contains("No audit entries match"));
+    }
+
+    @Test
+    void webAuditRejectsNonAdminBeforeReadingStore() {
+        assertTrue(controller.auditLog(standard, "pat", false).contains("Access denied"));
+
+        verifyNoInteractions(auditLog);
+    }
 }
