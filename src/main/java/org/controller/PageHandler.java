@@ -5,10 +5,12 @@ import com.sun.net.httpserver.HttpHandler;
 import org.model.RecordType;
 import org.model.UserAccount;
 import org.view.HtmlPage;
+import org.view.AuditLogView;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // Serves /menu, /audit, /logout and the record pages for logged-in users; create/edit URLs go to EditHandler.
 // Requests without a valid session cookie are redirected to the login page.
@@ -69,8 +71,7 @@ public class PageHandler implements HttpHandler {
                 WebServer.redirect(exchange, "/");
             }
             case "/menu" -> showMenu(exchange, user);
-            case "/audit" -> send(exchange, user, user.isAdmin() ? 200 : 403, "Audit Log",
-                    HtmlPage.list(controller.auditLog(user), null));
+            case "/audit" -> showAudit(exchange, user);
             default -> showRecords(exchange, user, path);
         }
     }
@@ -83,6 +84,31 @@ public class PageHandler implements HttpHandler {
                 + "<li><a href=\"/messages\">Messages</a></li>\n"
                 + (user.isAdmin() ? "<li><a href=\"/audit\">Review audit log</a></li>\n" : "") + "</ul>";
         send(exchange, user, 200, "Main Menu", body);
+    }
+
+    private void showAudit(HttpExchange exchange, UserAccount user) throws IOException {
+        if (!user.isAdmin()) {
+            send(exchange, user, 403, "Audit Log", HtmlPage.list(controller.auditLog(user), null));
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+
+        Map<String, String> filters = query == null ? Map.of() : WebServer.parseForm(query);
+
+        String username = filters.getOrDefault("user", "");
+        String sort = filters.getOrDefault("sort", "asc");
+
+        if (!sort.equals("asc") && !sort.equals("desc")) {
+            send(exchange, user, 400, "Audit Log", "<p>Invalid sort order.</p>");
+            return;
+        }
+
+        boolean descending = sort.equals("desc");
+
+        String entries = controller.auditLog(user, username, descending);
+
+        send(exchange, user, 200, "Audit Log", AuditLogView.render(username, descending, entries));
     }
 
     // /briefs, /briefs/3, /agents, /agents/2, /facilities, /facilities/1, /missions, /missions/4
