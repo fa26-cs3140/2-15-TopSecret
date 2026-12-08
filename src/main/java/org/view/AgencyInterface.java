@@ -548,6 +548,7 @@ public class AgencyInterface {
             return;
         }
         output.println(controller.readRecord(type, id, currentUser));
+
         if (type == RecordType.MISSION && controller.formValues(type, id) != null && isAdmin()) {
             output.println("1. Add a brief to this mission\n0. Back");
             if (readLine().equals("1")) {
