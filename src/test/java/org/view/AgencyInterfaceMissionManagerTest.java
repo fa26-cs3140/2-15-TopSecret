@@ -48,7 +48,7 @@ class AgencyInterfaceMissionManagerTest {
         int brief = briefs.addRecord("O'Brien", "2020-01-01", "Notes").getId();
         int agent = agents.addRecord("O'Neil", "1990-01-01", null, null, 1).getId();
         new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, accounts.getUser("admin"),
-                new Scanner("4\n3\nRecon\nO'Brien\nO'Neil\nHQ\n0\n0\n"),
+                new Scanner("4\n3\nRecon\nO'Brien\nO'Neil\nHQ\n1\n0\n0\n"),
                 new PrintStream(OutputStream.nullOutputStream())).run();
         var saved = missions.getRecords("id", "%").getFirst();
         assertArrayEquals(new int[]{brief}, saved.getBriefIds());

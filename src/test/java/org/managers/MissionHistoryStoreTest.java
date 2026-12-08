@@ -26,8 +26,8 @@ class MissionHistoryStoreTest {
         int facilityId = new FacilityManager(url).addRecord("Rose Garden", "RG").getId();
         new AgentManager(url).addRecord("Ghost", "1990-01-01", null, null, facilityId);
         try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement()) {
-            statement.execute("INSERT INTO missions (title, facilityId) VALUES ('Recon', " + facilityId
-                    + "), ('Sandtrap', " + facilityId + ")");
+            statement.execute("INSERT INTO missions (title, facilityId, ruleId) VALUES ('Recon', " + facilityId
+                    + ", 1), ('Sandtrap', " + facilityId + ", 1)");
             statement.execute("INSERT INTO j_mission_agents (missionId, agentId) VALUES (1, 1)");
         }
         return url;

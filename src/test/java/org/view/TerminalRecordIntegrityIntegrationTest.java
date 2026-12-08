@@ -104,14 +104,17 @@ class TerminalRecordIntegrityIntegrationTest {
                 "1\n3\nDenied brief\n2020-01-01\nText\n0\n0\n",
                 "2\n3\nDenied agent\n1990-01-01\n\n\n" + facility + "\n\n0\n0\n",
                 "3\n3\nDenied HQ\nDHQ\n1\n0\n0\n",
-                "4\n3\nDenied mission\nExisting brief\nghost\nHQ\n0\n0\n",
+                "4\n3\nDenied mission\nExisting brief\nghost\nHQ\n1\n0\n0\n",
                 "13\n3\nDenied country\n0\n0\n");
+        int i = 0;
         for (String input : inputs) {
             output.reset();
             assertDoesNotThrow(() -> ui(input).run());
-            assertTrue(output.toString().contains("Unable to add"));
-            assertTrue(output.toString().contains("Exiting Top Secret"));
+            assertTrue(output.toString().contains("Unable to add"), "Missing failure message for input " + i + ":\n" + output);
+            assertTrue(output.toString().contains("Exiting Top Secret"), "Menu did not exit for input " + i + ":\n" + output);
+            i++;
         }
+        
         assertEquals(1, briefs.getRecords("id", "%").size());
         assertEquals(1, agents.getRecords("id", "%").size());
         assertEquals(1, facilities.getRecords("id", "%").size());
@@ -125,7 +128,7 @@ class TerminalRecordIntegrityIntegrationTest {
         assertDoesNotThrow(() -> ui("13\n3\nTest islands\n0\n3\n3\nHQ\nHQ\n1\n0\n"
                 + "1\n3\nNotes\n2020-01-01\nText\n0\n"
                 + "2\n3\nghost\n1990-01-01\n\n\n1\n\n0\n"
-                + "4\n3\nRecon\nNotes\nghost\nHQ\n0\n0\n").run());
+                + "4\n3\nRecon\nNotes\nghost\nHQ\n1\n0\n0\n").run());
 
         var creates = audit.getAuditLog().stream().filter(entry -> entry.getAction().equals("CREATE")).toList();
         assertEquals(List.of("COUNTRY", "FACILITY", "BRIEF", "AGENT", "MISSION"),

@@ -276,12 +276,12 @@ class AppControllerTest {
     void createRejectsUnknownOrMalformedIds() {
         assertEquals("No brief found with ID 5.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.MISSION, Map.of("title", "Op", "facilityId", "1",
-                        "briefIds", "5"), admin)).getMessage());
+                        "briefIds", "5", "ruleId", "1", "active", "1"), admin)).getMessage());
         assertThrows(IllegalArgumentException.class, () -> controller.createRecord(RecordType.MISSION,
-                Map.of("title", "Op", "facilityId", "1", "briefIds", "1, x"), admin));
+                Map.of("title", "Op", "facilityId", "1", "briefIds", "1, x", "ruleId", "1", "active", "1"), admin));
         assertEquals("No agent found with ID 9.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.MISSION, Map.of("title", "Op", "facilityId", "1",
-                        "agentIds", "9"), admin)).getMessage());
+                        "agentIds", "9", "ruleId", "1", "active", "1"), admin)).getMessage());
         assertThrows(IllegalArgumentException.class, () -> controller.createRecord(RecordType.AGENT,
                 Map.of("name", "X", "dateOfBirth", "1990-01-01", "facilityId", "abc", "status", "Active"), admin));
         assertEquals("Facility ID must be a positive whole number.", assertThrows(IllegalArgumentException.class,
@@ -372,7 +372,7 @@ class AppControllerTest {
         assertEquals(Map.of("title", "Op", "date", "2020-01-01", "text", "Go"), controller.formValues(RecordType.BRIEF, 1));
         assertEquals(Map.of("name", "Ghost", "dateOfBirth", "1992-11-22", "dateOfDeath", "", "notes", "",
                 "facilityId", "3", "status", "Active"), controller.formValues(RecordType.AGENT, 2));
-        assertEquals(Map.of("title", "Joint", "facilityId", "1", "briefIds", "1, 2", "agentIds", ""),
+        assertEquals(Map.of("title", "Joint", "facilityId", "1", "briefIds", "1, 2", "agentIds", "", "ruleId", "1", "active", "true"),
                 controller.formValues(RecordType.MISSION, 4));
     }
 

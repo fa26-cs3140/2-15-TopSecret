@@ -707,7 +707,8 @@ public class AgencyInterface {
                 }
                 ruleId = Integer.parseInt(prompt("Select: "));
                 DebugHelper.debugPrintln("Rule id found: " + MissionRuleId.getRuleName(ruleId));
-                ruleIdValid = true;
+                if (MissionRuleId.validateID(ruleId)) ruleIdValid = true;
+                else throw new IllegalArgumentException();
             } catch (NumberFormatException e) {
                 output.println("Invalid selection, try again.");
             } catch (IllegalArgumentException e ) {

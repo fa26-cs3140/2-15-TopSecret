@@ -74,7 +74,7 @@ class TerminalWorkflowTest {
         when(agents.getRecords("id", "%")).thenReturn(List.of(new Agent(3, "Ghost", "1990-01-01", null, null, 1)));
         when(changes.create(any(Mission.class), any())).thenReturn(4);
 
-        ui("4\n3\nRecon\nNotes\nGhost\nHQ\n0\n0\n").run();
+        ui("4\n3\nRecon\nNotes\nGhost\nHQ\n1\n0\n0\n").run();
 
         var record = org.mockito.ArgumentCaptor.forClass(Object.class);
         verify(changes).create(record.capture(), argThat(event -> event.type() == org.model.RecordType.MISSION
@@ -108,7 +108,7 @@ class TerminalWorkflowTest {
         assertDoesNotThrow(() -> ui("4\n3\nRecon\n\n\nMissing HQ\n0\n0\n").run());
 
         assertTrue(output.toString().contains("Unable to add mission"));
-        verify(missions, never()).addRecord(anyString(), any(int[].class), any(int[].class), anyInt(), MissionRuleId.MOSCOW, true);
+        verify(missions, never()).addRecord(anyString(), any(int[].class), any(int[].class), anyInt(), eq(MissionRuleId.MOSCOW), eq(true));
     }
 
     @Test

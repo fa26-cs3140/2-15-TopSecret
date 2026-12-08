@@ -228,7 +228,7 @@ public class MissionManager extends IDatabaseManager<Mission>
             pstmt.setString(1, (String) values[0]); // title
             pstmt.setInt(2, (Integer) values[1]); // facilityId
             pstmt.setInt(3, (Integer) values[4]); // ruleId
-            pstmt.setInt(4, (Integer) values[5]); // active
+            pstmt.setInt(4, (Boolean) values[5] ? 1 : 0); // active
             pstmt.executeUpdate();
 
             // Get new missionId as a key

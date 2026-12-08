@@ -14,6 +14,7 @@ import org.managers.SqliteAuditLogStore;
 import org.managers.UserAccountManager;
 import org.model.Cipher;
 import org.model.CipherKey;
+import org.model.Mission.MissionRuleId;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -80,7 +81,7 @@ class AuditedWebRecordsIntegrationTest {
         int brief = create("briefs", Map.of("title", "O'Brien", "date", "2020-01-01", "text", "  Line one\nLine two\n"));
         int agent = create("agents", Map.of("name", "Ghost", "dateOfBirth", "1990-01-01", "facilityId", "" + facility, "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", "" + facility,
-                "briefIds", "" + brief, "agentIds", "" + agent));
+                "briefIds", "" + brief, "agentIds", "" + agent, "ruleId", String.valueOf(MissionRuleId.MOSCOW)));
 
         assertLink(get("/facilities/" + facility, standardCookie), "/agents/" + agent);
         assertLink(get("/facilities/" + facility, cookie), "/missions/" + mission);
@@ -94,7 +95,7 @@ class AuditedWebRecordsIntegrationTest {
         edit("agents", agent, Map.of("name", "Ghost", "dateOfBirth", "1990-01-01",
                 "facilityId", "" + facility, "notes", "Field update", "status", "Active"));
         edit("missions", mission, Map.of("title", "Recon 2", "facilityId", "" + facility,
-                "briefIds", "", "agentIds", ""));
+                "briefIds", "", "agentIds", "", "ruleId", String.valueOf(MissionRuleId.MOSCOW)));
 
         assertFalse(get("/missions/" + mission, cookie).body().contains("href=\"/briefs/" + brief + "\""));
         assertEquals("  O'Brien\n100%\n", new BriefManager(url).getRecords("id", "" + brief).getFirst().getText());
@@ -311,7 +312,7 @@ class AuditedWebRecordsIntegrationTest {
         int agent = create("agents", Map.of("name", "ghost", "dateOfBirth", "1990-01-01",
                 "facilityId", String.valueOf(facility), "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", String.valueOf(facility),
-                "briefIds", String.valueOf(brief), "agentIds", String.valueOf(agent)));
+                "briefIds", String.valueOf(brief), "agentIds", String.valueOf(agent), "ruleId", String.valueOf(MissionRuleId.MOSCOW)));
         for (String table : java.util.List.of("j_mission_briefs", "j_mission_agents", "missions")) {
             try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement()) {
                 statement.execute("ALTER TABLE " + table + " RENAME TO unavailable_table");
@@ -428,12 +429,14 @@ class AuditedWebRecordsIntegrationTest {
         int mission = create("missions", Map.of(
                 "title", "Recon",
                 "facilityId", "" + facility,
-                "briefIds", "" + brief
+                "briefIds", "" + brief,
+                "ruleId", String.valueOf(MissionRuleId.MOSCOW)
         ));
 
         int empty = create("missions", Map.of(
                 "title", "Empty",
-                "facilityId", "" + facility
+                "facilityId", "" + facility,
+                "ruleId", String.valueOf(MissionRuleId.MOSCOW)
         ));
 
         String path = "/missions/" + mission + "/briefs/download";
@@ -492,7 +495,8 @@ class AuditedWebRecordsIntegrationTest {
         edit("missions", mission, Map.of(
                 "title", "Recon",
                 "facilityId", "" + facility,
-                "briefIds", "" + unrelated
+                "briefIds", "" + unrelated,
+                "ruleId", String.valueOf(MissionRuleId.MOSCOW)
         ));
 
         assertTrue(get(path, cookie).body().contains("Unrelated secret"));
