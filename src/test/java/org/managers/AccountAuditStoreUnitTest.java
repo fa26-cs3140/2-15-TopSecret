@@ -111,4 +111,27 @@ class AccountAuditStoreUnitTest {
             verify(audits.constructed().get(0)).getAll();
         }
     }
+    @Test
+    void firstAdministratorInsertionIsConditionalAndStorageFailuresAreExplicit() throws Exception {
+        var connection = mock(Connection.class);
+        var statement = mock(Statement.class);
+        var prepared = mock(PreparedStatement.class);
+        when(connection.createStatement()).thenReturn(statement);
+        when(connection.prepareStatement(anyString())).thenReturn(prepared);
+        try (var driver = mockStatic(DriverManager.class)) {
+            driver.when(() -> DriverManager.getConnection("jdbc:sqlite:first")).thenReturn(connection);
+            var store = new SqliteUserAccountStore("jdbc:sqlite:first");
+            when(prepared.executeUpdate()).thenReturn(1, 0);
+            assertTrue(store.addFirstUser(new UserAccount("Admin", true)));
+            assertFalse(store.addFirstUser(new UserAccount("Second", true)));
+            verify(connection, times(2)).prepareStatement("INSERT INTO users (username, is_admin) "
+                    + "SELECT ?, 1 WHERE NOT EXISTS (SELECT 1 FROM users)");
+            assertThrows(IllegalArgumentException.class, () -> store.addFirstUser(null));
+            assertThrows(IllegalArgumentException.class, () -> store.addFirstUser(new UserAccount("viewer", false)));
+            var unavailable = new java.sql.SQLException("unavailable");
+            when(prepared.executeUpdate()).thenThrow(unavailable);
+            assertThrows(IllegalStateException.class, () -> store.addFirstUser(new UserAccount("Admin", true)));
+        }
+    }
+
 }

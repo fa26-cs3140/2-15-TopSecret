@@ -13,6 +13,9 @@ public interface UserAccountStore {
 
     boolean addUser(UserAccount account);
 
+    /** Atomically creates the first administrator only while the account table is empty. */
+    boolean addFirstUser(UserAccount account);
+
     UserAccount getUser(String username);
 
     List<UserAccount> getUsers();

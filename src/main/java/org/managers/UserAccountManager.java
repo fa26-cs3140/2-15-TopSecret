@@ -120,12 +120,15 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username)) {
             throw new IllegalArgumentException("Invalid username.");
         }
-        if (!writePassword(username, password)) {
-            fileHandler.deleteFile(credentialFile(username));
+        if (!writePassword(username, password, false)) {
             throw new IllegalStateException("Unable to save password.");
         }
         try {
-            return createUser(username, true);
+            UserAccount account = new UserAccount(username, true);
+            if (!accountStore.addFirstUser(account)) {
+                throw new IllegalStateException("A user account already exists.");
+            }
+            return account;
         } catch (RuntimeException failure) {
             fileHandler.deleteFile(credentialFile(username));
             throw failure;
@@ -154,7 +157,7 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username) || accountStore.getUser(username) == null || passwordExists(username) || !isValidPassword(password)) {
             return false;
         }
-        return writePassword(username, password);
+        return writePassword(username, password, false);
     }
 
     public boolean verifyLogin(String username, String password) {
@@ -172,11 +175,11 @@ public class UserAccountManager implements CredentialManager {
         if (!isValidUsername(username) || accountStore.getUser(username) == null || !isValidPassword(newPassword)) {
             return false;
         }
-        return writePassword(username, newPassword);
+        return writePassword(username, newPassword, true);
     }
 
-    private boolean writePassword(String username, String password) {
-        return fileHandler.writeFile(credentialFile(username), cipher.cipher(wrapPassword(password)));
+    private boolean writePassword(String username, String password, boolean replaceExisting) {
+        return fileHandler.writeFileAtomically(credentialFile(username), cipher.cipher(wrapPassword(password)), replaceExisting);
     }
 
     private String credentialFile(String username) {

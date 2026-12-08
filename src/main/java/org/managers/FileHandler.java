@@ -1,6 +1,7 @@
 package org.managers;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -103,6 +104,37 @@ public class FileHandler {
         }
 
     }
+    /**
+     * Publishes a fully written UTF-8 file. Initial creation never replaces an
+     * existing file; replacement requires a same-directory atomic move.
+     */
+    public boolean writeFileAtomically(String filename, String contents, boolean replaceExisting) {
+        java.nio.file.Path target = new File(dataDirectory, filename).toPath().toAbsolutePath();
+        java.nio.file.Path temporary = null;
+        try {
+            temporary = Files.createTempFile(target.getParent(), ".credential-", ".tmp");
+            Files.writeString(temporary, contents, java.nio.charset.StandardCharsets.UTF_8);
+            if (replaceExisting) {
+                Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                // Creating the link is atomic and fails if another login already initialized it.
+                Files.createLink(target, temporary);
+            }
+            return true;
+        } catch (IOException | UnsupportedOperationException failure) {
+            return false;
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // Failure to remove a temporary file must not undo a published credential.
+                }
+            }
+        }
+    }
+
     /** Removes an incomplete credential file during account-creation rollback. */
     public boolean deleteFile(String filename) {
         try {

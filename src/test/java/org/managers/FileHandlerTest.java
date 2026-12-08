@@ -98,4 +98,19 @@ public class FileHandlerTest {
         assertTrue(fileHandler.deleteFile("file1.txt"));
     }
 
+    @Test
+    void atomicCreationCannotOverwriteAndReplacementPublishesCompleteContents() throws IOException {
+        assertTrue(fileHandler.writeFileAtomically("credential.cip", "ciphered first", false));
+        assertFalse(fileHandler.writeFileAtomically("credential.cip", "intruder", false));
+        assertEquals("ciphered first", Files.readString(testDirectory.resolve("credential.cip")));
+        assertTrue(fileHandler.writeFileAtomically("credential.cip", "ciphered second", true));
+        assertEquals("ciphered second", Files.readString(testDirectory.resolve("credential.cip")));
+        assertTrue(fileHandler.getAvailableFiles().stream().noneMatch(name -> name.endsWith(".tmp")));
+        assertFalse(new FileHandler(testDirectory.resolve("missing").toString())
+                .writeFileAtomically("credential.cip", "data", false));
+        Files.createDirectory(testDirectory.resolve("blocked"));
+        assertFalse(fileHandler.writeFileAtomically("blocked", "data", true));
+        assertTrue(Files.isDirectory(testDirectory.resolve("blocked")));
+    }
+
 }
