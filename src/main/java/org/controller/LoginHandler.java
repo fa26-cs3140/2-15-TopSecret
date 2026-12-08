@@ -30,7 +30,7 @@ public class LoginHandler implements HttpHandler {
             if (sessions.getUser(token) != null) {
                 WebServer.redirect(exchange, "/menu");
             } else {
-                WebServer.send(exchange, 200, HtmlPage.page("Log in", HtmlPage.loginForm(null), false, false));
+                WebServer.send(exchange, 200, HtmlPage.page("Log in", HtmlPage.loginForm(null) + "<p>New accounts must choose a password at their first terminal login before using the web view.</p>", false, false));
             }
             return;
         }

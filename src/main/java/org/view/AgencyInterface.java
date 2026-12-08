@@ -84,7 +84,7 @@ public class AgencyInterface {
                     case "2" -> runTypeMenu(RecordType.AGENT);
                     case "3" -> runTypeMenu(RecordType.FACILITY);
                     case "4" -> runTypeMenu(RecordType.MISSION);
-                    case "5" -> userCreationMenu();
+                    case "5" -> { if (isAdmin()) userCreationMenu(); else invalidSelection(); }
                     case "6" -> { if (isAdmin()) displayAuditLog(); else invalidSelection(); }
                     case "7" -> { if (isAdmin()) userPromotionMenu(); else invalidSelection(); }
                     case "8" -> changePasswordMenu();
@@ -109,8 +109,9 @@ public class AgencyInterface {
     }
 
     public void displayMainMenu() {
-        output.println("\nTop Secret Main Menu\n1. Briefs\n2. Agents\n3. Facilities\n4. Missions\n5. Create User");
+        output.println("\nTop Secret Main Menu\n1. Briefs\n2. Agents\n3. Facilities\n4. Missions");
         if (isAdmin()) {
+            output.println("5. Create User");
             output.println("6. Review audit log");
             output.println("7. Manage User Permissions");
         }
@@ -268,7 +269,7 @@ public class AgencyInterface {
         output.println(this.SEPARATOR);
         output.println("User Creation Menu");
         String username = promptUntilValid("Username: ", uManager::isValidUsername,
-                "Usernames need 3+ lowercase letters, numbers, hyphens, or underscores.");
+                "Usernames need 3+ letters, numbers, hyphens, or underscores.");
         String password = promptNewPassword();
         output.println(this.SEPARATOR);
 
@@ -322,19 +323,25 @@ public class AgencyInterface {
     {
         output.println(this.SEPARATOR);
         output.println("Create new user account");
-        String[] data = this.userCreationPrompt();
+        String username = promptUntilValid("Username: ", uManager::isValidUsername,
+                "Usernames need 3+ letters, numbers, hyphens, or underscores.");
+        // Reload permissions after input, in case another administrator demoted us.
+        if (!isAdmin()) {
+            output.println("Access denied. Only administrators can create users.");
+            return;
+        }
         try
         {
-            uManager.createUser(data[0], false);
+            uManager.createUser(username, false);
         }
-        catch (IllegalArgumentException e)
+        catch (IllegalArgumentException | IllegalStateException e)
         {
             output.println("Unable to create user: " + e.getMessage());
             output.println(this.SEPARATOR);
             return;
         }
-        uManager.createCredentials(data[0], data[1]);
-        auditLog.log(currentUser.getUsername(), "CREATE", "USER", data[0]);
+        auditLog.log(currentUser.getUsername(), "CREATE", "USER", username);
+        output.println("User created. They must choose their password at their first terminal login.");
         output.println(this.SEPARATOR);
     }
 
@@ -441,11 +448,17 @@ public class AgencyInterface {
         String username = readLine();
         // Return null if no username to signal ending the program
         if (username.isBlank()) return null;
-        output.print("Password: ");
-        String password = readLine();
+        String password;
+        if (uManager.getUser(username) != null && !uManager.passwordExists(username)) {
+            output.println("First login: choose your own password.");
+            password = promptNewPassword();
+        } else {
+            output.print("Password: ");
+            password = readLine();
+        }
         output.println(this.SEPARATOR);
 
-        return new String[] { username, password  };
+        return new String[] { username, password };
     }
 
     public void message(String message)

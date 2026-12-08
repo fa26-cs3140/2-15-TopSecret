@@ -615,26 +615,24 @@ class AgencyInterfaceTest {
     // ---------- Create user ----------
 
     @Test
-    void createUserRepromptsInvalidUsernameAndPassword() {
+    void createUserRepromptsInvalidUsernameAndLeavesPasswordForFirstLogin() {
         when(userManager.isValidUsername(anyString())).thenAnswer(i -> i.getArgument(0).equals("ghost"));
-        when(userManager.isValidPassword(anyString())).thenAnswer(i -> i.getArgument(0).equals("Secret1"));
-
-        createInterface(admin, "5\nGhost\nghost\nweak\nSecret1\n0\n").run();
+        createInterface(admin, "5\nbad!\nghost\n0\n").run();
 
         assertTrue(text().contains("Usernames need"));
-        assertTrue(text().contains("Passwords need"));
+        assertFalse(text().contains("Password:"));
+        assertTrue(text().contains("first terminal login"));
         verify(userManager).createUser("ghost", false);
-        verify(userManager).createCredentials("ghost", "Secret1");
+        verify(userManager, never()).createCredentials(any(), any());
         verify(auditLog).log("pat", "CREATE", "USER", "ghost");
     }
 
     @Test
     void createUserWithTakenUsernameShowsErrorAndIsNotAudited() {
         when(userManager.isValidUsername("ghost")).thenReturn(true);
-        when(userManager.isValidPassword("Secret1")).thenReturn(true);
         when(userManager.createUser("ghost", false)).thenThrow(new IllegalArgumentException("Username already exists."));
 
-        createInterface(admin, "5\nghost\nSecret1\n0\n").run();
+        createInterface(admin, "5\nghost\n0\n").run();
 
         assertTrue(text().contains("Unable to create user: Username already exists."));
         verify(userManager, never()).createCredentials(any(), any());

@@ -195,4 +195,57 @@ class TerminalWorkflowTest {
         assertFalse(output.toString().contains("Set active status"));
     }
 
+    @Test
+    void pendingLoginPromptsForAValidPasswordWithoutWritingItInTheView() {
+        when(accounts.getUser("Ghost")).thenReturn(new UserAccount("Ghost", false));
+        when(accounts.isValidPassword("OwnSecret1")).thenReturn(true);
+        assertArrayEquals(new String[]{"Ghost", "OwnSecret1"},
+                ui("Ghost\nweak\nOwnSecret1\n").userSelectionPrompt());
+        assertTrue(output.toString().contains("First login"));
+        assertTrue(output.toString().contains("Passwords need"));
+        verify(accounts, never()).setInitialPassword(any(), any());
+    }
+
+    @Test
+    void bootstrapPromptValidatesUsernameAndPassword() {
+        when(accounts.isValidUsername("Admin")).thenReturn(true);
+        when(accounts.isValidPassword("OwnSecret1")).thenReturn(true);
+        assertArrayEquals(new String[]{"Admin", "OwnSecret1"},
+                ui("bad!\nAdmin\nweak\nOwnSecret1\n").userCreationPrompt());
+        assertTrue(output.toString().contains("Usernames need"));
+        assertTrue(output.toString().contains("Passwords need"));
+    }
+
+    @Test
+    void standardUsersNeitherSeeNorExecuteAccountProvisioning() {
+        var viewer = new UserAccount("viewer", false);
+        when(accounts.getUser("viewer")).thenReturn(viewer);
+        new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, viewer,
+                new Scanner("5\n0\n"), new PrintStream(output), changes).run();
+        assertFalse(output.toString().contains("5. Create User"));
+        verify(accounts, never()).createUser(any(), anyBoolean());
+        verify(accounts, never()).createCredentials(any(), any());
+        verify(audit, never()).log(any(), eq("CREATE"), any(), any());
+    }
+
+    @Test
+    void demotionDuringUsernameEntryPreventsProvisioning() {
+        when(accounts.isValidUsername("new_user")).thenAnswer(call -> {
+            admin.setAdmin(false);
+            return true;
+        });
+        ui("5\nnew_user\n0\n").run();
+        verify(accounts, never()).createUser(any(), anyBoolean());
+        assertTrue(output.toString().contains("Access denied"));
+    }
+
+    @Test
+    void existingAccountLoginUsesItsCurrentPasswordWithoutSetupPrompt() {
+        when(accounts.getUser("Ghost")).thenReturn(new UserAccount("Ghost", false));
+        when(accounts.passwordExists("Ghost")).thenReturn(true);
+        assertArrayEquals(new String[]{"Ghost", "Existing1"},
+                ui("Ghost\nExisting1\n").userSelectionPrompt());
+        assertFalse(output.toString().contains("First login"));
+    }
+
 }
