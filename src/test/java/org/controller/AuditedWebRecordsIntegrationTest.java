@@ -378,6 +378,32 @@ class AuditedWebRecordsIntegrationTest {
         assertNotNull(new FacilityManager(url).getCountry("Allowed"));
     }
 
+    @Test
+    void auditFiltersByUserAndSortsByTimestamp() throws Exception {
+        var store = new SqliteAuditLogStore(url);
+
+        store.add(new org.model.AuditLogEntry(0, "admin", "READ", "BRIEF", "late-marker", java.time.LocalDateTime.of(2026, 12, 7, 12, 0)));
+        store.add(new org.model.AuditLogEntry(0, "ghost", "READ", "BRIEF", "ghost-marker", java.time.LocalDateTime.of(2026, 12, 6, 12, 0)));
+        store.add(new org.model.AuditLogEntry(0, "admin", "READ", "BRIEF", "early-marker", java.time.LocalDateTime.of(2026, 12, 5, 12, 0)));
+
+        String asc = get("/audit?user=admin&sort=asc", cookie).body();
+
+        assertTrue(asc.contains("early-marker"));
+        assertTrue(asc.contains("late-marker"));
+        assertTrue(asc.indexOf("early-marker") < asc.indexOf("late-marker"));
+        assertFalse(asc.contains("ghost-marker"));
+
+        String desc = get("/audit?user=admin&sort=desc", cookie).body();
+
+        assertTrue(desc.indexOf("late-marker") < desc.indexOf("early-marker"));
+        assertTrue(desc.contains("value=\"desc\" selected"));
+        assertTrue(get("/audit", cookie).body().contains("ghost-marker"));
+        assertEquals(400, get("/audit?sort=invalid", cookie).statusCode());
+        assertEquals(403, get("/audit?user=admin", standardCookie).statusCode());
+        assertEquals(303, get("/audit?user=admin", null).statusCode());
+        assertEquals(3, store.getAll().size());
+    }
+
     private String login(String username, String password) throws Exception {
         HttpResponse<String> response = post("/login", Map.of("username", username, "password", password), null);
         assertEquals(303, response.statusCode());
