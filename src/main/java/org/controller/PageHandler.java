@@ -46,6 +46,11 @@ public class PageHandler implements HttpHandler {
 
         String path = exchange.getRequestURI().getPath();
 
+        if (MissionBriefDownloadHandler.missionId(path) != null) {
+            new MissionBriefDownloadHandler(controller).handle(exchange, user);
+            return;
+        }
+
         if (MissionBriefHandler.missionId(path) != null) {
             missionBriefs.handle(exchange, user);
             return;
@@ -160,6 +165,10 @@ public class PageHandler implements HttpHandler {
         }
         if (type == RecordType.MISSION && controller.canEdit(user)) {
             body += "<p><a href=\"/missions/" + id + "/briefs/new\">Add a brief</a></p>\n";
+        }
+        // Download link
+        if (type == RecordType.MISSION) {
+            body += "<p><a href=\"/missions/" + id + "/briefs/download\">Download briefs as JSON</a></p>\n";
         }
         send(exchange, user, 200, type.getTitle(), body);
     }
