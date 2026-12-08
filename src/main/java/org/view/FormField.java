@@ -8,7 +8,7 @@ public record FormField(String name, String label, Kind kind, boolean required, 
 
     // How the field is entered. ID_LIST is a comma-separated list of record IDs.
     // SELECT is a dropdown of the options; every other kind has no options.
-    public enum Kind { TEXT, TEXTAREA, DATE, NUMBER, ID_LIST, SELECT }
+    public enum Kind { TEXT, TEXTAREA, DATE, NUMBER, ID_LIST, SELECT, CHECKBOX }
 
     public FormField {
         if (name == null || name.isBlank() || label == null || label.isBlank() || kind == null) {

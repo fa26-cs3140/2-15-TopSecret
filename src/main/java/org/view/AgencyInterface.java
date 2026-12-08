@@ -24,6 +24,7 @@ import org.managers.MissionManager;
 import org.managers.UserAccountManager;
 import org.managers.AuditLogService;
 import org.model.*;
+import org.model.Mission.MissionRuleId;
 
 public class AgencyInterface {
 
@@ -171,6 +172,7 @@ public class AgencyInterface {
             output.println("3. Add");
             // Cannot import missions
             if (type != RecordType.MISSION && type != RecordType.COUNTRY) output.println("4. Import");
+            if (type == RecordType.MISSION) output.println("4. Toggle Active Status");
         }
         output.print("0. Back\nSelect an option: ");
     }
@@ -454,11 +456,56 @@ public class AgencyInterface {
                 case "1" -> listRecords(type);
                 case "2" -> readRecord(type);
                 case "3" -> { if (isAdmin()) addRecord(type); else invalidSelection(); }
-                case "4" -> { if (isAdmin() && type != RecordType.MISSION && type != RecordType.COUNTRY) importRecords(type); else invalidSelection(); }
+                case "4" -> { 
+                                if (isAdmin() && type != RecordType.MISSION && type != RecordType.COUNTRY) importRecords(type);
+                                else if (isAdmin() && type == RecordType.MISSION) missionToggleActive();
+                                else invalidSelection(); 
+                            }
                 case "0" -> { return; }
                 default -> invalidSelection();
             }
         }
+    }
+
+    // Helper function to toggle mission activity
+    private boolean missionToggleActive()
+    {
+        output.println(this.SEPARATOR);
+        if (mManager.getRecords("id", "1").size() == 0)
+        {
+            output.println("No available missions.");
+            return false;
+        }
+        boolean validSelection = false;
+        List<Mission> ms = new ArrayList<>();
+        while (!validSelection)
+        {
+            String response = prompt("Select mission id to toggle: ");
+            if (response.isBlank()) return false; // Just exit if empty
+            try
+            {
+                int id = Integer.parseInt(response);
+                ms = mManager.getRecords("id", String.valueOf(id)); // should always be size one bc id is a primary key
+
+                if (ms != null && ms.size() != 0) validSelection = true;
+                else {
+                    output.println("Invalid mission selected. Try again.");
+                    output.println(this.SEPARATOR);
+                }
+
+            } catch (NumberFormatException e) {
+                output.println("Invalid input, try again.");
+                output.println(this.SEPARATOR);
+            }
+        }
+
+        // By this point we can be certain there is at least 1 mission in ms
+        Mission m = ms.get(0);
+        mManager.updateRecord("id", String.valueOf(m.getId()), 
+                              "active", String.valueOf(m.isActive() ? 0 : 1)); // inverts isActive
+        String activeStatus = !m.isActive() ? "TRUE" : "FALSE"; // checks inverse
+        output.println("Set active status of mission \"%s\" to %s".formatted(m.getTitle(), activeStatus));
+        return true; // Successful operation
     }
 
     // List, read and audit-log text comes from AppController, which the web view also uses.
@@ -573,6 +620,7 @@ public class AgencyInterface {
     }
 
     private Integer addMission() {
+        // Missions are created by default active. Must be set inactive manually after creation
         String title = prompt("Title: ");
         // Get list of Briefs
         String[] briefNames = prompt("Brief titles, comma separated: ").split(",");
@@ -615,9 +663,32 @@ public class AgencyInterface {
         }
         int facilityId = matchingFacilities.getFirst().getId();
 
+        int ruleId = 0;
+        boolean ruleIdValid = false;
+        while (!ruleIdValid)
+        {
+            try {
+                output.println("Select rule type (by #):");
+                // Mission rules start from 1, so normalise accordingly
+                for (int i = 0; i < MissionRuleId.IDS.length; i++)
+                {
+                    output.println("%d. %s".formatted(i + 1, MissionRuleId.getRuleName(i + 1)));
+                }
+                ruleId = Integer.parseInt(prompt("Select: "));
+                DebugHelper.debugPrintln("Rule id found: " + MissionRuleId.getRuleName(ruleId));
+                ruleIdValid = true;
+            } catch (NumberFormatException e) {
+                output.println("Invalid selection, try again.");
+            } catch (IllegalArgumentException e ) {
+                output.println("Rule not found, try again.");
+            }
+        }
+
         return createRecord(RecordType.MISSION, Map.of("title", title, "facilityId", String.valueOf(facilityId),
                 "briefIds", Arrays.stream(briefIds).mapToObj(String::valueOf).collect(Collectors.joining(",")),
-                "agentIds", Arrays.stream(agentIds).mapToObj(String::valueOf).collect(Collectors.joining(","))));
+                "agentIds", Arrays.stream(agentIds).mapToObj(String::valueOf).collect(Collectors.joining(",")),
+                "ruleId", String.valueOf(ruleId), "active", String.valueOf(true)
+                ));
     }
 
     private int createRecord(RecordType type, Map<String, String> values) {

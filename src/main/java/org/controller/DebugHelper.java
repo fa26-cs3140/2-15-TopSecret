@@ -9,15 +9,21 @@ public class DebugHelper
     {
         // Pop 2 to acount for depth
         String currentMethod = Thread.currentThread().getStackTrace()[2].getMethodName();
-        System.out.println("[" + currentMethod + "]: " + obj.toString());
+        String currentClass = Thread.currentThread().getStackTrace()[2].getClassName();
+        if (obj == null) System.out.println("[at %s: %s()]: null".formatted(currentClass, currentMethod));
+        else System.out.println("[at %s: %s()]: ".formatted(currentClass, currentMethod) + obj.toString());
     }
 
     public static void debugPrintArray(Object[] arr)
     {
         String currentMethod = Thread.currentThread().getStackTrace()[2].getMethodName();
-        for (int i = 0; i < arr.length; i++)
-        {
-            System.out.println("[" + currentMethod + "]: " + i + " : "+ arr[i].toString());
+        String currentClass = Thread.currentThread().getStackTrace()[2].getClassName();
+        if (arr == null) System.out.println("[at %s: %s()]: null".formatted(currentClass, currentMethod));
+        else {
+            for (int i = 0; i < arr.length; i++)
+            {
+                System.out.println("[at %s: %s()]:".formatted(currentClass, currentMethod) + i + " : "+ arr[i].toString());
+            }
         }
     }
 }

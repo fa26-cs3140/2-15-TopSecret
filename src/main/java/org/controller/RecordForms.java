@@ -35,7 +35,9 @@ public final class RecordForms {
                     new FormField("title", "Title", Kind.TEXT, true),
                     new FormField("facilityId", "Facility ID", Kind.NUMBER, true),
                     new FormField("briefIds", "Brief IDs (comma separated)", Kind.ID_LIST, false),
-                    new FormField("agentIds", "Agent IDs (comma separated)", Kind.ID_LIST, false));
+                    new FormField("agentIds", "Agent IDs (comma separated)", Kind.ID_LIST, false),
+                    new FormField("ruleId", "Rule ID", Kind.NUMBER, true),
+                    new FormField("active", "Active", Kind.CHECKBOX, false));
         };
     }
 }

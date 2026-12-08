@@ -18,6 +18,7 @@ import org.model.Mission;
 import org.model.MissionHistoryEntry;
 import org.model.RecordType;
 import org.model.UserAccount;
+import org.model.Mission.MissionRuleId;
 import org.view.FormField;
 
 import java.time.Clock;
@@ -96,7 +97,8 @@ public class AppController {
             case COUNTRY -> countryName(id).map(name -> List.of("Name: " + name));
             case MISSION -> mission(id).map(m -> List.of("Title: " + m.getTitle(),
                     "Brief Ids: " + m.getBriefIdsAsString(), "Agent Ids: " + m.getAgentIdsAsString(),
-                    "Facility Id: " + m.getFacilityId()));
+                    "Facility Id: " + m.getFacilityId(), "Mission Rule: " + MissionRuleId.getRuleName(m.getMissionRule()), 
+                    "Active: " + String.valueOf(m.isActive())));
         };
         if (details.isEmpty()) {
             return "No " + type.getSingular() + " found with ID " + id + ".";
@@ -148,7 +150,9 @@ public class AppController {
             case COUNTRY -> countryName(id).map(name -> values("name", name));
             case MISSION -> mission(id).map(m -> values("title", m.getTitle(),
                     "facilityId", String.valueOf(m.getFacilityId()),
-                    "briefIds", joinIds(m.getBriefIds()), "agentIds", joinIds(m.getAgentIds())));
+                    "briefIds", joinIds(m.getBriefIds()), "agentIds", joinIds(m.getAgentIds()), 
+                    "ruleId", String.valueOf(m.getMissionRule()),
+                    "active", String.valueOf(m.isActive())));
         };
         return values.orElse(null);
     }
@@ -198,7 +202,7 @@ public class AppController {
                     values.get("dateOfDeath"), values.get("notes"), facilityId(values));
             case FACILITY -> new Facility(id, values.get("name"), values.get("abbreviation"), countryId(values));
             case COUNTRY -> new Country(values.get("name"), id, new Facility[0]);
-            case MISSION -> new Mission(id, values.get("title"), briefIds(values), agentIds(values), facilityId(values));
+            case MISSION -> new Mission(id, values.get("title"), briefIds(values), agentIds(values), facilityId(values), ruleId(values), active(values));
         };
     }
 
@@ -245,6 +249,21 @@ public class AppController {
         return cleaned;
     }
 
+    private boolean active(Map<String, String> v) {
+        // because the strings are constant, we can just check against a literal here
+
+        return "true".equalsIgnoreCase(v.get("active"));
+    }
+
+    // Rule ID from the form
+    private int ruleId(Map<String, String> v) {
+        int id = parseId(v.get("ruleId"), "Rule ID");
+        if (!MissionRuleId.validateID(id)) {
+            throw new IllegalArgumentException("Rule ID \'%d\' is not valid.".formatted(id));
+        }
+        return id;
+    }
+
     // Facility ID from the form; must name an existing facility.
     private int facilityId(Map<String, String> v) {
         int id = parseId(v.get("facilityId"), "Facility ID");
@@ -289,13 +308,16 @@ public class AppController {
     }
 
     private static int parseId(String text, String label) {
-        try {
-            int id = Integer.parseInt(text.trim());
-            if (id > 0) {
-                return id;
+        if (text != null)
+        {
+            try {
+                int id = Integer.parseInt(text.trim());
+                if (id > 0) {
+                    return id;
+                }
+            } catch (NumberFormatException ignored) {
+                // falls through to the error below
             }
-        } catch (NumberFormatException ignored) {
-            // falls through to the error below
         }
         throw new IllegalArgumentException(label + " must be a positive whole number.");
     }

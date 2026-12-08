@@ -10,13 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.model.Mission;
+import org.model.Mission.MissionRuleId;
 import org.model.Facility;
 import org.model.Agent;
 import org.model.Brief;
 
 import org.controller.DebugHelper;
-
-// TODO: Implement the JSON feauture in sql3 instead?
 
 public class MissionManager extends IDatabaseManager<Mission>
 {
@@ -31,6 +30,7 @@ public class MissionManager extends IDatabaseManager<Mission>
      * id INTEGER PRIMARY KEY, 
      * title TEXT NOT NULL, 
      * facilityId INTEGER NOT NULL,
+     * ruleId INTEGER NOT NULL,
      *
      * CONSTRAINT fk_facility FOREIGN KEY (facilityId) REFERENCES facilities(id) ON DELETE CASCADE,
      *
@@ -62,7 +62,7 @@ public class MissionManager extends IDatabaseManager<Mission>
     private final String tableName = "missions";
     private final String juncBriefTableName = "j_mission_briefs";
     private final String juncAgentTableName = "j_mission_agents";
-    private final String[] columns = { "id", "title", "facilityId" };
+    private final String[] columns = { "id", "title", "facilityId", "ruleId", "active" };
 
     public MissionManager(String url)
     {
@@ -119,9 +119,11 @@ public class MissionManager extends IDatabaseManager<Mission>
                 int id = rs.getInt(this.columns[0]);
                 String title = rs.getString(this.columns[1]);
                 int facilityId = Integer.parseInt(rs.getString(this.columns[2]));
+                int missionRuleId = rs.getInt(this.columns[3]);
+                boolean active = rs.getInt(this.columns[4]) > 0;
                 int[] briefIds = getJuncBriefIds(id);
                 int[] agentIds = getJuncAgentIds(id);
-                missions.add(new Mission(id, title, briefIds, agentIds, facilityId));
+                missions.add(new Mission(id, title, briefIds, agentIds, facilityId, missionRuleId, active));
             }
 
             // Now create a list of all the missions
@@ -199,6 +201,8 @@ public class MissionManager extends IDatabaseManager<Mission>
         int[] briefIdsInts = value.getBriefIds();
         int[] agentIdsInts = value.getAgentIds();
         int facilityId = value.getFacilityId();
+        int ruleId = value.getMissionRule();
+        boolean active = value.isActive();
 
         // We need to do some extra formatting and parsing to
         // properly insert the mutliple values of briefs and agents
@@ -219,17 +223,20 @@ public class MissionManager extends IDatabaseManager<Mission>
 
         // Note the override on insert()
         int id = this.insert("INSERT INTO " + this.tableName + 
-                             " (%s, %s) "
+                             " (%s, %s, %s, %s) "
                              .formatted(this.columns[1],
-                                        this.columns[2])
-                             + "VALUES (?, ?)",
-                             title, facilityId, briefIds, agentIds // Note: It is imperative that this order is maintained for formatting purposes
+                                        this.columns[2],
+                                        this.columns[3],
+                                        this.columns[4])
+                             + "VALUES (?, ?, ?, ?)",
+                             title, facilityId, briefIds, agentIds, ruleId, active // Note: It is imperative that this order is maintained for formatting purposes
                             );
 
         // Now that we have all the data, we are good to go!
-        return new Mission(id, title, briefIdsInts, agentIdsInts, facilityId);
+        return new Mission(id, title, briefIdsInts, agentIdsInts, facilityId, ruleId, active);
     }
 
+    // TODO: Implement functionality with mission rules 
     // Special override to make sure junction tables are kept up to date
     @Override 
     protected int insert(String query, Object... values)
@@ -250,8 +257,10 @@ public class MissionManager extends IDatabaseManager<Mission>
             int[] agentIds = parseIdList((String) values[3]);
 
             // Get the statement working
-            pstmt.setString(1, (String) values[0]); // Title
-            pstmt.setInt(2, (Integer) values[1]); // FacilityId
+            pstmt.setString(1, (String) values[0]); // title
+            pstmt.setInt(2, (Integer) values[1]); // facilityId
+            pstmt.setInt(3, (Integer) values[4]); // ruleId
+            pstmt.setInt(4, (Integer) values[5]); // active
             pstmt.executeUpdate();
 
             // Get new missionId as a key
@@ -317,9 +326,9 @@ public class MissionManager extends IDatabaseManager<Mission>
     /**
      * Adds a record to the database, constructs a brief from input title, date, and text
      */
-    public Mission addRecord(String title, int[] briefIds, int[] agentIds, int facilityId) 
+    public Mission addRecord(String title, int[] briefIds, int[] agentIds, int facilityId, int rule, boolean active) 
     {
-        Mission mission = new Mission(1, title, briefIds, agentIds, facilityId);
+        Mission mission = new Mission(1, title, briefIds, agentIds, facilityId, rule, active);
         return this.addRecord(mission);
     }
 
@@ -405,7 +414,6 @@ public class MissionManager extends IDatabaseManager<Mission>
 /**
  * Private helper functions defined below
  */ 
-    // TODO: Test
     /**
      * Note the Table Schemas:
      *
@@ -413,8 +421,9 @@ public class MissionManager extends IDatabaseManager<Mission>
      * CREATE TABLE missions 
      * (
      * id INTEGER PRIMARY KEY, 
-     * Title TEXT NOT NULL, 
+     * title TEXT NOT NULL, 
      * facilityId INTEGER NOT NULL,
+     * ruleId INTEGER NOT NULL,
      *
      * CONSTRAINT fk_facility FOREIGN KEY (facilityId) REFERENCES facilities(id) ON DELETE CASCADE,
      * )
@@ -451,14 +460,20 @@ public class MissionManager extends IDatabaseManager<Mission>
                          %s INTEGER PRIMARY KEY,
                          %s TEXT NOT NULL,
                          %s INTEGER NOT NULL,
+                         %s INTEGER NOT NULL,
+                         %s INTEGER NOT NULL DEFAULT 1 CHECK (%s IN (0, 1)),
                          
                          CONSTRAINT fk_facility FOREIGN KEY (%s) REFERENCES facilities(id) ON DELETE CASCADE
                         )
                         """.formatted(
                             this.tableName,
+
                             this.columns[0], // id
                             this.columns[1], // title
                             this.columns[2], // facilityId
+                            this.columns[3], // ruleId
+                            this.columns[4], this.columns[4], // active (appears twice in one line)
+                                                              //
                             this.columns[2] // facilityId
                             );
 

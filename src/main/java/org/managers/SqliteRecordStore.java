@@ -129,8 +129,8 @@ public final class SqliteRecordStore implements RecordEditor.Store<Object> {
             }
             case Mission mission -> {
                 table = "missions";
-                columns = new String[]{"title", "facilityId"};
-                values = new Object[]{mission.getTitle(), mission.getFacilityId()};
+                columns = new String[]{"title", "facilityId", "ruleId", "active"};
+                values = new Object[]{mission.getTitle(), mission.getFacilityId(), mission.getMissionRule(), mission.isActive()};
             }
             default -> throw new IllegalArgumentException("Unsupported content record.");
         }

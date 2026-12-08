@@ -43,6 +43,11 @@ public final class FormView {
         if (field.kind() == FormField.Kind.SELECT) {
             return select(field, common, value);
         }
+        if (field.kind() == FormField.Kind.CHECKBOX) {
+            boolean checked = "true".equalsIgnoreCase(value) || "1".equalsIgnoreCase(value);
+
+            return "<input type=\"checkbox\" " + common + "value=\"true\"" + (checked ? " checked" : "") + ">";
+        }
         String type = switch (field.kind()) {
             case DATE -> "date";
             case NUMBER -> "number\" min=\"1";
