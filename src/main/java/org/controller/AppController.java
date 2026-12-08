@@ -111,6 +111,26 @@ public class AppController {
         return String.join("\n", details.get());
     }
 
+    public Optional<List<Brief>> missionBriefsForDownload(int missionId, UserAccount user) {
+        if (user == null) {
+            throw new SecurityException("Login is required to download mission briefs.");
+        }
+
+        if (mission(missionId).isEmpty()) {
+            return Optional.empty();
+        }
+
+        List<Brief> briefs = briefManager.getMissionBriefs(missionId);
+
+        auditLog.log(user.getUsername(), "READ", "MISSION", String.valueOf(missionId));
+
+        for (Brief brief : briefs) {
+            auditLog.log(user.getUsername(), "READ", "BRIEF", String.valueOf(brief.getId()));
+        }
+
+        return Optional.of(briefs);
+    }
+
     public List<RelatedRecord> relatedRecords(RecordType type, int id) {
         return new RecordRelationships(briefManager, agentManager, facilityManager, missionManager).find(type, id);
     }
