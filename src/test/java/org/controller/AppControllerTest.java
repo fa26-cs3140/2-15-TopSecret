@@ -525,4 +525,27 @@ class AppControllerTest {
 
         assertEquals("No audit entries match the selected user.", result);
     }
+
+    @Test
+    void missionDownloadReturnsEmptyListForExistingEmptyMission() {
+        when(missionManager.
+                getRecords("id", "%"))
+                .thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+
+        when(briefManager.getMissionBriefs(7)).thenReturn(List.of());
+
+        var result = controller.missionBriefsForDownload(7, standard);
+
+        assertTrue(result.isPresent());
+        assertTrue(result.orElseThrow().isEmpty());
+
+        verify(auditLog).log("agent_7", "READ", "MISSION", "7");
+
+        verify(auditLog, never()).log(
+                eq("agent_7"),
+                eq("READ"),
+                eq("BRIEF"),
+                anyString()
+        );
+    }
 }
