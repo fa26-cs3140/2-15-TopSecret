@@ -2,7 +2,7 @@
 
 Team D owns features c, d and i. The feature branch is
 `team-d-hw8-agent-portraits`, based on NewDatabaseManagerRefactor
-`6e61ddf`. Team B owns g/h; its completed implementation and tests are integrated.
+`d0e6725`. Team B owns g/h; its completed implementation and tests are integrated.
 
 - [HW8 plan and backlog](hw8/PLAN.md)
 - [HW8 c/d design and wireframes](hw8/DESIGN.md)
@@ -133,7 +133,8 @@ edited country names and prevents duplicate seed rows.
 
 ## Existing accounts and messaging
 
-Passwords remain in separate `credentials-<hex username>.cip` files. SQLite
+Passwords remain in separate ciphered files (hex filenames for existing short
+usernames; SHA-256 filenames for names over 112 characters). SQLite
 stores username and admin metadata. Username and password rules are enforced
 by the existing account manager. Tests verify separate passwords, password
 replacement, and the account-table columns.
@@ -150,8 +151,8 @@ closed in messaging; the recipient privacy guard is preserved.
 ## Tests and remaining work
 
 Run `./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport`.
-See VERIFICATION.md for measured results: 618 passing tests, zero skips/failures,
-and 564/564 methods covered in both complete-suite and unit reports. Features
+See VERIFICATION.md for measured results: 651 passing tests, zero skips/failures,
+and 568/568 methods covered in both complete-suite and unit reports. Features
  a/b/e/f/g/h are integrated with c/d/i. Each teammate must run a personal system
 test, and the merged submission commit should be retested. Method coverage is
 not a guarantee that every possible bug has been found.
@@ -162,3 +163,8 @@ Administrators upload PNG/JPEG portraits from an agent detail page. Images are
 validated, normalized to PNG and atomically stored under data/portraits by agent
 ID. Authenticated users can view them. No database column or JavaScript is added.
 See [design](hw8/portraits/DESIGN.md) and [current verification](hw8/portraits/VERIFICATION.md).
+
+Administrator provisioning stores only a username; the owner chooses a password
+at their first terminal login, before web login becomes available. Existing
+passwords cannot be reset through first-login setup. See the shared README for
+current account, atomic file publication, terminal editing and startup details.

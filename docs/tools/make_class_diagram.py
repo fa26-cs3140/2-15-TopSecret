@@ -124,7 +124,7 @@ def box(c):
 W, H = 120, 30
 POS = {
     "AgentPortraitHandler": (1070, 65), "PortraitUpload": (1090, 130),
-    "AgentPortraitStore": (20, 530),
+    "AgentPortraitStore": (20, 530), "FileHandler": (185, 537),
     "MissionBriefHandler": (700, 355),
     "MessageWebHandler": (447, 34), "LaunchOptions": (707, 44), "RelatedRecordView": (180, 49),
     "ProgramControl": (717, 94), "MessageHtmlView": (132, 99), "MessageController": (422, 114), "MessageView":
@@ -155,7 +155,8 @@ EDGES = [
     ("BriefManager", "IDatabaseManager", "inh"), ("AgentManager", "IDatabaseManager", "inh"),
     ("FacilityManager", "IDatabaseManager", "inh"), ("MissionManager", "IDatabaseManager", "inh"),
     ("TerminalMessageView", "MessageView", "real"), ("AuthenticatedMessageService", "MessageService", "real"),
-    ("TopSecret", "ProgramControl", "dep"), ("ProgramControl", "LaunchOptions", "dep"),
+    ("TopSecret", "ProgramControl", "dep"), ("TopSecret", "FileHandler", "dep"),
+    ("ProgramControl", "FileHandler", "assoc"), ("UserAccountManager", "FileHandler", "assoc"), ("ProgramControl", "LaunchOptions", "dep"),
     ("ProgramControl", "AgencyInterface", "dep"), ("ProgramControl", "WebServer", "dep"),
     ("WebServer", "LoginHandler", "dep"), ("WebServer", "PageHandler", "dep"), ("WebServer", "SessionManager", "assoc"),
     ("LoginHandler", "SessionManager", "assoc"), ("PageHandler", "SessionManager", "assoc"),

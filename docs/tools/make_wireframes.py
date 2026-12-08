@@ -63,8 +63,8 @@ def render():
             for i, line in enumerate(textwrap.wrap(note, width=78)):
                 pdf.drawString(x + 12, y + 29 - 11 * i, line)
         pdf.setFont("Helvetica", 8)
-        pdf.drawString(30, 25, "Verified source 34d49c3 | 2026-12-08 | Layouts specify behavior, not exact CSS.")
-        pdf.drawRightString(WIDTH - 30, 25, f"{page + 1} / 5")
+        pdf.drawString(30, 25, "Verified source a905fb9 | 2026-12-08 | Layouts specify behavior, not exact CSS.")
+        pdf.drawRightString(WIDTH - 30, 25, f"{page + 1} / 6")
         pdf.showPage()
     pdf.setFillColor(INK)
     pdf.setFont("Helvetica-Bold", 18)
@@ -79,6 +79,39 @@ def render():
              "2 MiB / 4 million pixels / 4096 pixels per side; disk filename is the agent ID."]
     for i, line in enumerate(lines):
         pdf.drawString(30, HEIGHT - 90 - i * 35, line)
+    pdf.setFont("Helvetica", 8)
+    pdf.drawRightString(WIDTH - 30, 25, "5 / 6")
+    pdf.showPage()
+    pdf.setFillColor(INK)
+    pdf.setFont("Helvetica-Bold", 18)
+    pdf.drawString(30, HEIGHT - 35, "Top Secret - Account Setup and Terminal Editing")
+    pdf.setFont("Helvetica", 11)
+    workflow = [
+        "Administrator: main menu 5 Create User -> Username only -> standard account provisioned.",
+        "No password field is shown or stored during account provisioning.",
+        "Owner's first terminal login: Username -> choose valid Password -> authenticated menu.",
+        "Invalid initial passwords reprompt; failed storage reports an error and allows retry/cancel.",
+        "Existing login: Username -> current Password. Wrong credentials never reset a password.",
+        "Change Password: verify current password -> new valid password. Old password stops working.",
+        "Web login: new accounts must finish password setup in the terminal; no account management.",
+        "Usernames: 3+ letters/digits/hyphens/underscores; no case-equivalent duplicates.",
+        "Passwords: 5+ characters with uppercase/lowercase letters; literal spaces retained.",
+        "Terminal record type menu: 5 Edit (administrator only) -> existing record ID.",
+        "Each current value is shown. Blank keeps; /clear empties; /cancel discards the edit.",
+        "Selectors show available values/labels. Save validates and refreshes actor permissions.",
+        "Success: Record updated. Failure: error and no partial content/audit writes.",
+        "Standard users cannot see or execute Create User/Edit/Manage User Permissions.",
+    ]
+    cursor = HEIGHT - 80
+    for line in workflow:
+        for wrapped in textwrap.wrap(line, width=109):
+            pdf.drawString(30, cursor, wrapped)
+            cursor -= 17
+        cursor -= 9
+    assert cursor > 35, "Account workflow page overflow"
+    pdf.setFont("Helvetica", 8)
+    pdf.drawString(30, 25, "Verified source a905fb9 | Passwords remain ciphered files; no JavaScript.")
+    pdf.drawRightString(WIDTH - 30, 25, "6 / 6")
     pdf.showPage()
     pdf.save()
 

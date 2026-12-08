@@ -2,7 +2,7 @@
 
 ## Class diagram
 
-Updated for HW8 c/d/i on 2026-12-08, based on shared commit `6e61ddf`, verified source `34d49c3`.
+Updated for HW8 c/d/i on 2026-12-08, based on shared commit `d0e6725`, verified source `a905fb9`.
 Current portrait validation is in hw8/portraits/VERIFICATION.md.
 This is Team D's scope; gray external boundaries in the PDF are maintained by
 other roles. The whole-system class PDF is a separate shared deliverable.
@@ -384,8 +384,15 @@ empty-table bootstrap path.
 
 Account insertion uses the additive users_unique_identity trigger to reject
 case-equivalent usernames. Existing legacy ambiguous rows are retained; messaging
-continues to fail closed for them. First-account bootstrap writes the ciphered
-credential file before metadata and attempts file cleanup if either step fails.
+continues to fail closed for them. First-account bootstrap publishes a ciphered
+credential without replacement, then uses UserAccountStore.addFirstUser's atomic
+empty-table insert. A losing metadata claim cleans only its own newly created
+file. Initial password setup publishes via an atomic hard link, so concurrent
+attempts cannot overwrite one another. Password replacement uses an atomic move.
+Existing short-name hex filenames are unchanged; names over 112 characters use
+credentials-sha256-<digest>.cip. Usernames are provisioned without passwords by
+administrators; associated users choose their password at first terminal login.
+Web login never provisions credentials. Literal password spaces are preserved.
 SQLite and the filesystem do not share a distributed transaction.
 
 The shared HTTP server uses a bounded worker pool so one incomplete form cannot

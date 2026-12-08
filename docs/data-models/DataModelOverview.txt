@@ -60,3 +60,9 @@ open messages or mark them read. No new table is introduced by these features.
 HW8 i: AgentPortraitStore stores normalized PNG files by existing agent ID under
 data/portraits. AgentPortraitHandler and PortraitUpload handle authenticated
 viewing/admin multipart replacement. No portrait field, BLOB, or table is added.
+
+Account provisioning stores username/admin metadata only. The associated user
+initializes a ciphered password file at first terminal login. addFirstUser claims
+the empty account table atomically; initial file publication cannot overwrite an
+existing file. Password replacements are atomic. Hex filenames for short names
+are retained; long names use SHA-256 filenames. No schema column is added.

@@ -1,6 +1,6 @@
 # HW8 integrated verification
 
-Verified source `34d49c3`, including shared NewDatabaseManagerRefactor `6e61ddf`.
+Verified source `a905fb9`, including shared NewDatabaseManagerRefactor `d0e6725`.
 Team D implements c/d/i; the combined source also includes a/b/e/f/g/h.
 The portrait branch must be merged and the submission branch retested before
 these results describe that branch.
@@ -11,12 +11,12 @@ these results describe that branch.
 
 | Check | Measured result |
 | --- | --- |
-| Complete suite | 618 passed; zero failures, errors or skips |
-| Separate unit task | 483 passed; zero failures, errors or skips |
-| Separate integration task | 135 passed; zero failures, errors or skips |
+| Complete suite | 651 passed; zero failures, errors or skips |
+| Separate unit task | 508 passed; zero failures, errors or skips |
+| Separate integration task | 143 passed; zero failures, errors or skips |
 | Build and executable JAR | Passed |
-| Complete-suite method coverage | 564/564 = 100% |
-| Unit-task method coverage | 564/564 = 100% |
+| Complete-suite method coverage | 568/568 = 100% |
+| Unit-task method coverage | 568/568 = 100% |
 
 The separate tasks partition the complete suite; their counts are not additional
 tests. No production classes/methods were excluded from coverage, and no tests
@@ -76,10 +76,44 @@ The final review also fixed and regression-tested three additional findings:
 - The terminal reports a failed mission-status update rather than printing success.
 - Invalid submitted mission-status values are rejected before any persistence.
 
-A carry-over question remains in Team B's original backlog: terminal account
-creation currently asks the administrator for the new user's password. The prior
-account rubric must be checked if first-login password selection is still required;
-that flow is outside the HW8 a-i feature list. No claim of compliance with that
-unprovided prior rubric is made here.
+## Account and terminal regression closure
+
+The supplied HW5 account rule is confirmed and implemented: administrators add
+only usernames, and associated users initialize passwords at first terminal
+login. Later instructions keep account management in the terminal. Standard
+users cannot see or invoke provisioning; permissions are reloaded after input.
+Uppercase usernames are accepted, with case-equivalent duplicate protection.
+Existing short-name credential paths/mapping direction remain compatible.
+
+ProgramControlAuthenticationTest and FirstLoginAccountIntegrationTest cover
+bootstrap, pending/existing/unknown/deleted users, invalid passwords, cancellation,
+storage failures, owner setup and authenticated web access after setup. Browser
+POSTs cannot initialize a password. Tests also cover literal password spaces,
+independent passwords, old-password invalidation, long valid usernames, unchanged
+key bytes, metadata-only SQLite schema and absence of password bytes in SQLite.
+
+Two simultaneous initial setups publish exactly one password. Concurrent
+bootstrap attempts create only one administrator and preserve its credential.
+Failed writes cannot truncate or delete existing credentials. FileHandler's
+atomic publication is tested separately; the complete file is written before
+publication, with temporary files cleaned. No coverage exclusion was added.
+
+Terminal role changes now report failed writes without mutating the account or
+emitting a success audit. Terminal storage outages end with an explicit message.
+Record editing is available to administrators using the existing controller:
+blank retains values, /clear empties, /cancel cancels. Tests verify saved fields,
+UPDATE audit, audit-failure rollback and demotion during input preventing a save.
+Legacy TSV imports reject blank paths and preserve filenames when stripping a
+trailing separator. The merged inactive-mission read-only form is also tested.
+
+The packaged JAR was rerun with the corrected provisioning/first-login flow and
+all HW8 stress checks. Additional account checks exercise initial-write I/O
+failure/retry, wrong-password denial without reset, literal-password changes,
+standard-user provisioning denial and audited terminal editing. Help works
+without data/accounts; missing or malformed keys produce clear errors without
+stack traces or silently replacing keys. The existing multi-mapping key-book
+format and account mapping direction are retained.
+
+No previously reported account-flow requirement question remains unresolved.
 
 The review cannot guarantee that no other bug exists or promise a grade.

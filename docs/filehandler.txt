@@ -35,6 +35,13 @@ Class design:
         writeFile(String filename, String contents): boolean
         - Writes contents beneath dataDirectory; returns false on an IOException.
 
+        writeFileAtomically(String filename, String contents, boolean replaceExisting): boolean
+        - Writes a complete UTF-8 temporary file in the same directory.
+        - Initial creation publishes with a hard link and never overwrites an existing file.
+        - Replacement publishes with an atomic move. Failure preserves the old target.
+        - Temporary files are cleaned; unsupported storage returns false.
+        - Account callers supply already-ciphered text, never plaintext passwords.
+
         deleteFile(String filename): boolean
         - Deletes the named file if present; a missing file is also success.
         - Returns false on an IOException. Used to clean up failed account bootstrap.

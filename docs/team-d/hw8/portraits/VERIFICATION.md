@@ -1,9 +1,9 @@
 # HW8 i portrait verification
 
-Verified source `34d49c3`, including shared `6e61ddf`. Feature i is complete on
+Verified source `a905fb9`, including shared `d0e6725`. Feature i is complete on
 team-d-hw8-agent-portraits. [Whole-project results](../../../VERIFICATION.md):
-618 tests pass (483 unit, 135 integration), zero skips/failures/errors; test/build
-succeed. Both method reports cover 564/564 methods (100%).
+651 tests pass (508 unit, 143 integration), zero skips/failures/errors; test/build
+succeed. Both method reports cover 568/568 methods (100%).
 
 Nine portrait tests pass: six unit tests for parsing, disk storage and mocked HTTP;
 three integration tests for real HTTP sessions, SQLite agent identity and disk.

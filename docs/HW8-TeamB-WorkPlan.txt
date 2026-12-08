@@ -90,23 +90,24 @@ Historical review backlog from the start of HW8, not a claim that all items
 remain open. Current integration status: a/b Zaid, e/f Mike, g/h Dillon, c/d/i
 Vrisag. test.txt and the outdated HtmlPage TODO are removed. The current test
 and coverage measurements are in docs/team-d/VERIFICATION.md. Country lookup and terminal toggle feedback are now fixed with regression tests.
-The prior account-flow requirement question remains recorded there.
+The confirmed account-flow gap, terminal editing, help/startup handling and legacy
+import-path bug are now resolved. See the verification report for measured evidence.
 
   High
-  1. Creating a user in the terminal also sets that user's password. HW5 says only the
-     username is entered, and the new user creates a password at first login.
-  2. The terminal can list, read and add records, but cannot edit them.
+  1. Resolved: administrator provisioning adds only a username; the associated
+     user sets a password at first terminal login. Passwords remain ciphered files.
+  2. Resolved: administrator terminal editing uses the shared audited controller.
 
   Medium
-  3. Finding a country by name returns the first name that contains the text, so "Sudan"
-     gives South Sudan and "Guinea" gives Equatorial Guinea. Check for an exact match first.
-  4. Audit times are in UTC but message times are local. Agree on one before feature e.
-  5. -h prints "null" when data/help.txt is missing, and only works as the first argument.
+  3. Resolved: unique exact country matches take priority; ambiguous partials are rejected.
+  4. Optional consistency refactor: audit times are UTC and message times are local.
+     Feature e sorts only audit timestamps; no common timezone requirement is specified.
+  5. Resolved: help has a fallback, works at any argument position and needs no key/accounts.
 
   Low
-  6. importTSV in three managers removes two characters for a trailing slash, not one.
-  7. HtmlPage has a missing space after Countries and an outdated TODO about missions.
-  8. test.txt is still in the repository root.
+  6. Resolved: legacy importTSV removes one trailing separator and rejects blank paths.
+  7. Resolved: shared HTML navigation is current; checkbox attributes are correctly separated.
+  8. Resolved: unrelated test.txt is absent.
 
   Features: g/h are B's; current a-i ownership is recorded above and in teams.txt.
 
@@ -118,6 +119,7 @@ The prior account-flow requirement question remains recorded there.
      MissionManager has its own code for it, and nothing calls replaceAssignments.
      Done for h: both places record history, so it cannot be skipped. Removing the unused
      MissionManager code is still open, after Team D's PR #34 (it changes MissionManager).
-  2. Split ProgramControl.run (about 95 lines) into help, setup, login and terminal startup.
+  2. Authentication is now separated from ProgramControl.run; help can run without account setup.
+     Further decomposition remains an optional refactoring, not a missing feature.
   3. AppController loads every record of a type to find one by ID. Look it up by ID instead.
-  4. Remove the HW4 getFileContents methods and the outdated cipher TODO in ProgramControl.
+  4. Remove the HW4 getFileContents methods if they are retired; the outdated ProgramControl cipher TODO is removed.

@@ -4,7 +4,8 @@ UVA CS 3140 Homework 8 team application with a terminal interface and an authent
 
 ## Build and run
 
-Use the checked-in Gradle wrapper with a compatible Java installation:
+Use the checked-in Gradle wrapper and the same JDK for building and running.
+This version was verified with OpenJDK 26.0.2.1:
 
 ```sh
 ./gradlew test
@@ -15,7 +16,9 @@ java -jar build/libs/TopSecret.jar
 Run from the repository root so the application can find `data/key.txt` and its
 SQLite database. The terminal prompts to create the first administrator account
 when no accounts exist; otherwise it prompts for login. `--change-password`
-opens password change after authentication.
+opens password change after authentication. Missing or malformed key files produce
+a clear startup message; the program never replaces an existing key. `-h` works
+without accounts/key files and falls back to usage text if help.txt is absent.
 
 ```sh
 java -jar build/libs/TopSecret.jar -web
@@ -41,6 +44,41 @@ java -jar build/libs/TopSecret.jar -web-admin
 After terminal login, option 11 searches agency records. Administrators can use
 option 12 to list active web tokens and revoke one. The server stops when this
 terminal exits.
+
+## Accounts and first login
+
+The first terminal user creates their own password and becomes an administrator.
+An authenticated administrator uses **5. Create User** to provision only a valid
+username; the new account defaults to standard access and has no password file.
+The associated user enters that username at their first terminal login and is
+prompted to choose a password (at least five characters, including uppercase and
+lowercase letters). Existing logins require the current password; they cannot
+reset it. Password changes require the current user's password and invalidate
+the old one. Literal password spaces are preserved.
+
+Usernames contain at least three ASCII letters, digits, hyphens or underscores.
+Uppercase letters are allowed; new case-equivalent account duplicates are
+rejected. Login uses the provisioned spelling; message matching remains case
+insensitive. Browser login never creates accounts or sets initial passwords:
+complete the first login in the terminal before using the web view.
+
+Passwords stay in separate ciphered files, never SQLite. Existing short-name hex
+filenames are preserved; names longer than 112 characters use a SHA-256 filename
+to fit filesystem limits. Initial creation cannot overwrite an existing file;
+password replacement publishes a complete file atomically. Storage errors leave
+existing credentials intact. The filesystem must support hard links for initial
+publication and same-directory atomic moves for replacement; unsupported writes
+fail explicitly. Keep data/key.txt, credential files, SQLite and portraits in backups.
+
+Administrators can also edit records from each terminal type menu's **5. Edit**.
+Prompts display current fields: blank keeps a value, `/clear` empties it, and
+`/cancel` discards the edit. Validation and permission checks use the same
+controller and atomic content/audit transaction as the web view.
+
+Current HW8 instructions supersede the older presentation restrictions: CSS and
+agent portraits are allowed, while browser JavaScript remains prohibited. Account
+management stays in the terminal; no later supplied instruction reverses the
+username-only provisioning and user-owned initial password requirements.
 
 ## Agent messaging
 
@@ -97,7 +135,7 @@ The current [system UML](docs/HW8-ClassDiagram.pdf),
 cover the integrated version. The diagrams describe the combined a-i implementation. Passwords are ciphered in per-user files;
 SQLite stores account metadata and audit/content/message records.
 See the [final checklist and teammate handoff](docs/team-d/DELIVERABLES.md)
-for the remaining owner-specific documentation and carry-over questions.
+for the remaining review, merge and individual system-test steps.
 
 ## Homework 8: Team D features c and d
 
@@ -113,7 +151,7 @@ opening a message clears its unread flag. No JavaScript is used.
 See [current Team D HW8 design](docs/team-d/hw8/DESIGN.md) and
 [verification/handoffs](docs/team-d/VERIFICATION.md). Team B's agent status/history, Team A's mission rules/status, and Team C's audit
 filters/JSON downloads are integrated with portraits. The complete suite passes
-618 tests and both method reports cover 564/564 methods (100%); see the
+651 tests and both method reports cover 568/568 methods (100%); see the
 [verification](docs/team-d/VERIFICATION.md) for evidence and remaining personal checks.
 
 ## Agent portraits (HW8 i)
