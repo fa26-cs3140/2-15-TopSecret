@@ -21,6 +21,7 @@ public final class MissionBriefJsonView {
                 .collect(Collectors.joining(",", "[", "]"));
     }
 
+    // Handles quotation marks, backslashes, newlines, tabs, and other control characters
     private static String quote(String value) {
         StringBuilder json = new StringBuilder("\"");
 
