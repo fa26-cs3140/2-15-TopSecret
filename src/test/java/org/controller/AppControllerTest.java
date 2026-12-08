@@ -487,4 +487,42 @@ class AppControllerTest {
 
         verifyNoInteractions(briefManager, auditLog);
     }
+
+    @Test
+    void webAuditReturnsMessageWhenNoEntriesExist() {
+        when(auditLog.getAuditLog()).thenReturn(List.of());
+
+        assertEquals("No audit entries have been recorded.", controller.auditLog(admin, "", false));
+    }
+
+    @Test
+    void webAuditHandlesNullEntries() {
+        when(auditLog.getAuditLog()).thenReturn(null);
+
+        assertEquals("No audit entries have been recorded.", controller.auditLog(admin, "", false));
+    }
+
+    @Test
+    void webAuditAcceptsNullAndBlankUsernameFilters() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(
+                new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)
+        ));
+
+        assertTrue(controller.auditLog(admin, null, false).contains("BRIEF one"));
+
+        assertTrue(controller.auditLog(admin, "   ", false).contains("BRIEF one"));
+    }
+
+    @Test
+    void webAuditTreatsSqlInjectionInputAsLiteralUsername() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)));
+
+        String result = controller.auditLog(admin, "' OR 1=1 --", false);
+
+        assertEquals("No audit entries match the selected user.", result);
+    }
 }
