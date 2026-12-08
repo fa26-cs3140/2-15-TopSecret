@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
 public class Agent {
+    static final String DEATH_RULE = "An agent with a date of death must be Dead.";
+
     private final int id;
     private String name;
     private String dateOfBirth;
@@ -80,6 +82,9 @@ public class Agent {
             if (death.isBefore(birth)) {
                 throw new IllegalArgumentException("Date of death cannot be before date of birth.");
             }
+            if (status != null && status != AgentStatus.DEAD) {
+                throw new IllegalArgumentException(DEATH_RULE);
+            }
         }
 
         this.dateOfDeath = dateOfDeath;
@@ -112,6 +117,9 @@ public class Agent {
     public void setStatus(AgentStatus status) {
         if (status == null) {
             throw new IllegalArgumentException("Agent status cannot be null.");
+        }
+        if (dateOfDeath != null && status != AgentStatus.DEAD) {
+            throw new IllegalArgumentException(DEATH_RULE);
         }
 
         this.status = status;

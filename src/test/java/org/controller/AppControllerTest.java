@@ -120,6 +120,21 @@ class AppControllerTest {
     }
 
     @Test
+    void agentDetailDistinguishesCurrentAndPastMissionHistory() {
+        when(agentManager.getRecords("id", "%")).thenReturn(List.of(
+                new Agent(4, "Jackal", "1991-02-11", null, null, 1)));
+        when(agentManager.getMissionHistory(4)).thenReturn(List.of(
+                new org.model.MissionHistoryEntry(2, "Recon", false),
+                new org.model.MissionHistoryEntry(7, "Sandtrap", true)));
+
+        String text = controller.readRecord(RecordType.AGENT, 4, standard);
+
+        assertTrue(text.contains("Mission history: Recon (past), Sandtrap (current)"));
+        verify(agentManager).getMissionHistory(4);
+        verify(auditLog).log("agent_7", "READ", "AGENT", "4");
+    }
+
+    @Test
     void readFacilityShowsItsCountry() {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(2, "Rose Garden", "RG", 62)));
         when(facilityManager.getCountry(62)).thenReturn(new Country("France", 62, new Facility[0]));
@@ -206,7 +221,7 @@ class AppControllerTest {
         when(facilityManager.getRecords("id", "%")).thenReturn(List.of(new Facility(3, "Rose Garden", "RG", 1)));
 
         controller.updateRecord(RecordType.AGENT, 2, Map.of("name", "Ghost", "dateOfBirth", "1992-11-22",
-                "dateOfDeath", "", "notes", "Back in the field", "facilityId", "3"), admin);
+                "dateOfDeath", "", "notes", "Back in the field", "facilityId", "3", "status", "Active"), admin);
 
         verify(changes).update(eq(2), any(), argThat(event -> event.username().equals("pat") && event.action().equals("UPDATE")
                 && event.type() == RecordType.AGENT));
@@ -267,13 +282,13 @@ class AppControllerTest {
                 () -> controller.createRecord(RecordType.MISSION, Map.of("title", "Op", "facilityId", "1",
                         "agentIds", "9"), admin)).getMessage());
         assertThrows(IllegalArgumentException.class, () -> controller.createRecord(RecordType.AGENT,
-                Map.of("name", "X", "dateOfBirth", "1990-01-01", "facilityId", "abc"), admin));
+                Map.of("name", "X", "dateOfBirth", "1990-01-01", "facilityId", "abc", "status", "Active"), admin));
         assertEquals("Facility ID must be a positive whole number.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.AGENT, Map.of("name", "X", "dateOfBirth", "1990-01-01",
-                        "facilityId", "0"), admin)).getMessage());
+                        "facilityId", "0", "status", "Active"), admin)).getMessage());
         assertEquals("No facility found with ID 4.", assertThrows(IllegalArgumentException.class,
                 () -> controller.createRecord(RecordType.AGENT, Map.of("name", "X", "dateOfBirth", "1990-01-01",
-                        "facilityId", "4"), admin)).getMessage());
+                        "facilityId", "4", "status", "Active"), admin)).getMessage());
         verifyNoInteractions(auditLog);
     }
 
@@ -284,7 +299,7 @@ class AppControllerTest {
         when(changes.create(any(Facility.class), any())).thenReturn(7);
 
         assertEquals(11, controller.createRecord(RecordType.AGENT, Map.of("name", "Nova", "dateOfBirth", "1999-09-09",
-                "dateOfDeath", "", "facilityId", "1"), admin));
+                "dateOfDeath", "", "facilityId", "1", "status", "Active"), admin));
         when(facilityManager.getCountry(66)).thenReturn(new Country("Germany", 66, new Facility[0]));
         assertEquals(7, controller.createRecord(RecordType.FACILITY, Map.of("name", "Glass House",
                 "abbreviation", "GH", "countryId", "66"), admin));
@@ -355,7 +370,7 @@ class AppControllerTest {
 
         assertEquals(Map.of("title", "Op", "date", "2020-01-01", "text", "Go"), controller.formValues(RecordType.BRIEF, 1));
         assertEquals(Map.of("name", "Ghost", "dateOfBirth", "1992-11-22", "dateOfDeath", "", "notes", "",
-                "facilityId", "3"), controller.formValues(RecordType.AGENT, 2));
+                "facilityId", "3", "status", "Active"), controller.formValues(RecordType.AGENT, 2));
         assertEquals(Map.of("title", "Joint", "facilityId", "1", "briefIds", "1, 2", "agentIds", ""),
                 controller.formValues(RecordType.MISSION, 4));
     }
@@ -403,4 +418,134 @@ class AppControllerTest {
         verify(auditLog).log("agent_7", "READ", "MISSION", "7");
     }
 
+    @Test
+    void linkedBriefAuthorizesAndValidatesMissionBeforeCallingTheAtomicStore() {
+        var values = Map.of("title", "New", "date", "2026-12-04", "text", "  Body  ", "missionId", "99");
+        assertThrows(SecurityException.class, () -> controller.createMissionBrief(7, values, standard));
+        assertThrows(IllegalArgumentException.class, () -> controller.createMissionBrief(7, values, admin));
+        verifyNoInteractions(changes);
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+        when(changes.createLinkedBrief(any(), eq(7), any())).thenReturn(42);
+        assertEquals(42, controller.createMissionBrief(7, values, admin));
+        verify(changes).createLinkedBrief(argThat(record -> record instanceof Brief brief
+                && brief.getText().equals("  Body  ")), eq(7), argThat(event -> event.username().equals("pat")
+                && event.type() == RecordType.BRIEF && event.action().equals("CREATE")));
+    }
+
+    @Test
+    void webAuditSortsByDateThenIdAndFiltersExactUsername() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(
+                new AuditLogEntry(3, "pat", "READ", "BRIEF", "three", date),
+                new AuditLogEntry(2, "pat2", "READ", "BRIEF", "other", date),
+                new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)
+        ));
+
+        String asc = controller.auditLog(admin, "pat", false);
+
+        assertTrue(asc.indexOf("one") < asc.indexOf("three"));
+        assertFalse(asc.contains("other"));
+
+        String desc = controller.auditLog(admin, "pat", true);
+
+        assertTrue(desc.indexOf("three") < desc.indexOf("one"));
+        assertTrue(controller.auditLog(admin, "", false).contains("other"));
+        assertTrue(controller.auditLog(admin, "nobody", false).contains("No audit entries match"));
+    }
+
+    @Test
+    void webAuditRejectsNonAdminBeforeReadingStore() {
+        assertTrue(controller.auditLog(standard, "pat", false).contains("Access denied"));
+
+        verifyNoInteractions(auditLog);
+    }
+
+    @Test
+    void missionDownloadReturnsOnlyLinkedBriefsAndAuditsReads() {
+
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[]{2}, new int[0], 1)));
+
+        Brief brief = new Brief(2, "Notes", "2026-12-05", "Text", null);
+
+        when(briefManager.getMissionBriefs(7)).thenReturn(List.of(brief));
+
+        assertEquals(List.of(brief), controller.missionBriefsForDownload(7, standard).orElseThrow());
+
+        verify(auditLog).log("agent_7", "READ", "MISSION", "7");
+        verify(auditLog).log("agent_7", "READ", "BRIEF", "2");
+    }
+
+    @Test
+    void missionDownloadRejectsMissingMissionAndAnonymousUser() {
+
+        assertThrows(SecurityException.class, () -> controller.missionBriefsForDownload(7, null));
+
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of());
+
+        assertTrue(controller.missionBriefsForDownload(7, standard).isEmpty());
+
+        verifyNoInteractions(briefManager, auditLog);
+    }
+
+    @Test
+    void webAuditReturnsMessageWhenNoEntriesExist() {
+        when(auditLog.getAuditLog()).thenReturn(List.of());
+
+        assertEquals("No audit entries have been recorded.", controller.auditLog(admin, "", false));
+    }
+
+    @Test
+    void webAuditHandlesNullEntries() {
+        when(auditLog.getAuditLog()).thenReturn(null);
+
+        assertEquals("No audit entries have been recorded.", controller.auditLog(admin, "", false));
+    }
+
+    @Test
+    void webAuditAcceptsNullAndBlankUsernameFilters() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(
+                new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)
+        ));
+
+        assertTrue(controller.auditLog(admin, null, false).contains("BRIEF one"));
+
+        assertTrue(controller.auditLog(admin, "   ", false).contains("BRIEF one"));
+    }
+
+    @Test
+    void webAuditTreatsSqlInjectionInputAsLiteralUsername() {
+        LocalDateTime date = LocalDateTime.of(2026, 12, 5, 12, 0);
+
+        when(auditLog.getAuditLog()).thenReturn(List.of(new AuditLogEntry(1, "pat", "READ", "BRIEF", "one", date)));
+
+        String result = controller.auditLog(admin, "' OR 1=1 --", false);
+
+        assertEquals("No audit entries match the selected user.", result);
+    }
+
+    @Test
+    void missionDownloadReturnsEmptyListForExistingEmptyMission() {
+        when(missionManager.
+                getRecords("id", "%"))
+                .thenReturn(List.of(new Mission(7, "Recon", new int[0], new int[0], 1)));
+
+        when(briefManager.getMissionBriefs(7)).thenReturn(List.of());
+
+        var result = controller.missionBriefsForDownload(7, standard);
+
+        assertTrue(result.isPresent());
+        assertTrue(result.orElseThrow().isEmpty());
+
+        verify(auditLog).log("agent_7", "READ", "MISSION", "7");
+
+        verify(auditLog, never()).log(
+                eq("agent_7"),
+                eq("READ"),
+                eq("BRIEF"),
+                anyString()
+        );
+    }
 }

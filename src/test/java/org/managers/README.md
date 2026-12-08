@@ -1,7 +1,5 @@
-Due to the compilation errors caused by this refactoring, run this command to isolate the managers tests specifically:
-
-```
-./gradlew clean test -PmanagersOnly --tests "org.managers.*"
-```
-
-Replace `*` with a test class (in `/managers/`) to run tests on a specific manager.
+Run the complete suite with `./gradlew test` and the build with `./gradlew build`.
+For separate tasks, use `./gradlew unitTest integrationTest`. Real SQLite/HTTP
+regression tests for HW8 c/d are MissionBriefStoreIntegrationTest and
+MissionBriefNotificationsIntegrationTest; Mockito tests isolate the shared
+controller/editor/JDBC and recipient-inbox boundaries.

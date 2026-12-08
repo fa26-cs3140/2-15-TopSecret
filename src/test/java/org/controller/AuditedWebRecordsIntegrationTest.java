@@ -78,7 +78,7 @@ class AuditedWebRecordsIntegrationTest {
     void createsEditsAndNavigatesAllContentTypesWithPersistedAudit() throws Exception {
         int facility = create("facilities", Map.of("name", "HQ <West>", "abbreviation", "HQ", "countryId", "1"));
         int brief = create("briefs", Map.of("title", "O'Brien", "date", "2020-01-01", "text", "  Line one\nLine two\n"));
-        int agent = create("agents", Map.of("name", "Ghost", "dateOfBirth", "1990-01-01", "facilityId", "" + facility));
+        int agent = create("agents", Map.of("name", "Ghost", "dateOfBirth", "1990-01-01", "facilityId", "" + facility, "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", "" + facility,
                 "briefIds", "" + brief, "agentIds", "" + agent));
 
@@ -92,7 +92,7 @@ class AuditedWebRecordsIntegrationTest {
         edit("facilities", facility, Map.of("name", "New HQ", "abbreviation", "NH", "countryId", "1"));
         edit("briefs", brief, Map.of("title", "Changed", "date", "2021-02-03", "text", "  O'Brien\n100%\n"));
         edit("agents", agent, Map.of("name", "Ghost", "dateOfBirth", "1990-01-01",
-                "facilityId", "" + facility, "notes", "Field update"));
+                "facilityId", "" + facility, "notes", "Field update", "status", "Active"));
         edit("missions", mission, Map.of("title", "Recon 2", "facilityId", "" + facility,
                 "briefIds", "", "agentIds", ""));
 
@@ -309,7 +309,7 @@ class AuditedWebRecordsIntegrationTest {
         int facility = create("facilities", Map.of("name", "HQ", "abbreviation", "HQ", "countryId", "1"));
         int brief = create("briefs", Map.of("title", "Notes", "date", "2020-01-01", "text", "Text"));
         int agent = create("agents", Map.of("name", "ghost", "dateOfBirth", "1990-01-01",
-                "facilityId", String.valueOf(facility)));
+                "facilityId", String.valueOf(facility), "status", "Active"));
         int mission = create("missions", Map.of("title", "Recon", "facilityId", String.valueOf(facility),
                 "briefIds", String.valueOf(brief), "agentIds", String.valueOf(agent)));
         for (String table : java.util.List.of("j_mission_briefs", "j_mission_agents", "missions")) {
@@ -376,6 +376,127 @@ class AuditedWebRecordsIntegrationTest {
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(303, valid.statusCode());
         assertNotNull(new FacilityManager(url).getCountry("Allowed"));
+    }
+
+    @Test
+    void auditFiltersByUserAndSortsByTimestamp() throws Exception {
+        var store = new SqliteAuditLogStore(url);
+
+        store.add(new org.model.AuditLogEntry(0, "admin", "READ", "BRIEF", "late-marker", java.time.LocalDateTime.of(2026, 12, 7, 12, 0)));
+        store.add(new org.model.AuditLogEntry(0, "ghost", "READ", "BRIEF", "ghost-marker", java.time.LocalDateTime.of(2026, 12, 6, 12, 0)));
+        store.add(new org.model.AuditLogEntry(0, "admin", "READ", "BRIEF", "early-marker", java.time.LocalDateTime.of(2026, 12, 5, 12, 0)));
+
+        String asc = get("/audit?user=admin&sort=asc", cookie).body();
+
+        assertTrue(asc.contains("early-marker"));
+        assertTrue(asc.contains("late-marker"));
+        assertTrue(asc.indexOf("early-marker") < asc.indexOf("late-marker"));
+        assertFalse(asc.contains("ghost-marker"));
+
+        String desc = get("/audit?user=admin&sort=desc", cookie).body();
+
+        assertTrue(desc.indexOf("late-marker") < desc.indexOf("early-marker"));
+        assertTrue(desc.contains("value=\"desc\" selected"));
+        assertTrue(get("/audit", cookie).body().contains("ghost-marker"));
+        assertEquals(400, get("/audit?sort=invalid", cookie).statusCode());
+        assertEquals(403, get("/audit?user=admin", standardCookie).statusCode());
+        assertEquals(303, get("/audit?user=admin", null).statusCode());
+        assertEquals(3, store.getAll().size());
+    }
+
+    @Test
+    void downloadsOnlyLinkedBriefsForAuthenticatedUsers() throws Exception {
+
+        int facility = create("facilities", Map.of(
+                "name", "HQ",
+                "abbreviation", "HQ",
+                "countryId", "1"
+        ));
+
+        int brief = create("briefs", Map.of(
+                "title", "Quoted \"title\"",
+                "date", "2026-12-05",
+                "text", "Line 1\nLine 2\\path"
+        ));
+
+        int unrelated = create("briefs", Map.of(
+                "title", "Unrelated secret",
+                "date", "2026-12-05",
+                "text", "Not exported"
+        ));
+
+        int mission = create("missions", Map.of(
+                "title", "Recon",
+                "facilityId", "" + facility,
+                "briefIds", "" + brief
+        ));
+
+        int empty = create("missions", Map.of(
+                "title", "Empty",
+                "facilityId", "" + facility
+        ));
+
+        String path = "/missions/" + mission + "/briefs/download";
+
+        assertLink(get("/missions/" + mission, standardCookie), path);
+
+        var response = get(path, standardCookie);
+
+        assertEquals(200, response.statusCode());
+
+        assertEquals("application/json; charset=utf-8", response.headers().firstValue("Content-Type").orElseThrow());
+
+        assertEquals(
+                "attachment; filename=\"mission-" + mission + "-briefs.json\"",
+                response.headers().firstValue("Content-Disposition")
+                        .orElseThrow()
+        );
+
+        assertEquals(
+                "no-store",
+                response.headers().firstValue("Cache-Control").orElseThrow()
+        );
+
+        assertEquals("[{\"id\":" + brief
+                        + ",\"title\":\"Quoted \\\"title\\\"\","
+                        + "\"date\":\"2026-12-05\","
+                        + "\"text\":\"Line 1\\nLine 2\\\\path\","
+                        + "\"missionId\":" + mission + "}]",
+                response.body()
+        );
+
+        assertFalse(response.body().contains("Unrelated secret"));
+
+        assertEquals(200, get(path, cookie).statusCode());
+
+        assertEquals(
+                "[]",
+                get("/missions/" + empty + "/briefs/download", cookie).body()
+        );
+
+        assertEquals(
+                404,
+                get("/missions/999999/briefs/download", cookie).statusCode()
+        );
+
+        assertEquals(303, get(path, null).statusCode());
+        assertEquals(405, post(path, Map.of(), cookie).statusCode());
+
+        assertTrue(audit.getAuditLog().stream().anyMatch(e ->
+                e.getUsername().equals("ghost")
+                        && e.getAction().equals("READ")
+                        && e.getContentType().equals("BRIEF")
+                        && e.getContentIdentifier().equals("" + brief)
+        ));
+
+        edit("missions", mission, Map.of(
+                "title", "Recon",
+                "facilityId", "" + facility,
+                "briefIds", "" + unrelated
+        ));
+
+        assertTrue(get(path, cookie).body().contains("Unrelated secret"));
+        assertFalse(get(path, cookie).body().contains("Quoted"));
     }
 
     private String login(String username, String password) throws Exception {

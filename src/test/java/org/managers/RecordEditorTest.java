@@ -84,6 +84,15 @@ class RecordEditorTest {
         assertEquals(java.util.List.of(42), editor().importRecords(ADMIN, records));
     }
 
+    @Test
+    void linkedBriefRejectsInvalidMissionAndPreservesAuthorizedAuditIdentity() {
+        assertThrows(SecurityException.class, () -> editor().createLinkedBrief(null, BRIEF, 7));
+        assertThrows(IllegalArgumentException.class, () -> editor().createLinkedBrief(ADMIN, BRIEF, 0));
+        verifyNoInteractions(store);
+        when(store.createLinkedBrief(eq(BRIEF), eq(7), any())).thenReturn(42);
+        assertEquals(42, editor().createLinkedBrief(ADMIN, BRIEF, 7));
+    }
+
     private RecordEditor<Brief> editor() {
         return new RecordEditor<>(RecordType.BRIEF, store, Brief::getId, CLOCK);
     }

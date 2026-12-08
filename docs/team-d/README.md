@@ -1,10 +1,11 @@
-# Team D model and access control
+# Team D: HW8 mission briefs and message indicators
 
-Team D's Homework 7 work provides audited content persistence, related-record
-navigation, terminal search, and web session administration. The current integrated
-branch is `NewDatabaseManagerRefactor`; the Week 1
-and Week 2 feature commits remain in its history. Documentation was checked
-against `65e2fd2` on 2026-11-20. Main is not the team's current working branch.
+Team D owns features c and d. The feature branch is
+`team-d-hw8-mission-briefs-notifications`, based on NewDatabaseManagerRefactor
+`69f02ac`. Team B owns g/h; its completed implementation and tests are integrated.
+
+- [HW8 plan and backlog](hw8/PLAN.md)
+- [HW8 c/d design and wireframes](hw8/DESIGN.md)
 
 - [Current design, ERD, and wireframes](DESIGN.md)
 - [Completed work and remaining team dependencies](WORK-PLAN.md)
@@ -49,6 +50,37 @@ live in the web server process and are cleared on restart. Terminal admin checks
 also reload current permissions. Cross-origin browser POSTs are rejected and
 session cookies explicitly use SameSite=Lax; ordinary same-origin forms and
 clients without browser origin metadata remain supported.
+
+## HW8 mission-scoped brief creation
+
+Administrators viewing a mission can choose **Add a brief**. The form at
+`/missions/{id}/briefs/new` contains Title, Date and Text; it starts empty,
+retains invalid submitted values, and offers Cancel. A successful POST returns
+to the referring mission. The server trusts the path's mission ID, ignores
+submitted mission identifiers, and validates current administrator permissions.
+The terminal's mission detail offers the corresponding add-brief prompt.
+
+The generated brief, its j_mission_briefs row, CREATE/BRIEF audit and
+UPDATE/MISSION audit commit together. Existing brief and agent assignments are
+preserved. An invalid/deleted mission or failed audit/link write rolls back all
+new writes. The legacy briefs.mission_id field is not a second link source.
+Mission reads now load assignments on one connection to avoid nested-reader
+lock contention during concurrent brief additions.
+
+## HW8 new-message indicators
+
+Authenticated HTML pages display **New messages: N unread**, linking to My
+Messages, when the recipient has unread messages. This includes record pages,
+edit forms, and messaging pages. The terminal checks at each main-menu display
+and points to option 10. Delivery after login is visible at the next render.
+Rendering/listing an indicator does not mark messages read; opening a message
+does. Counts survive restart because they use existing persisted read flags.
+
+The session-bound messaging service supplies the count. No request parameter
+chooses the recipient, and admins have no inbox override. Storage/identity
+failures display notifications as unavailable rather than claiming an empty
+inbox. There is no JavaScript or background browser polling. The server checks
+read state at the page/menu render boundary.
 
 ## Record editing and audit
 
@@ -117,21 +149,10 @@ closed in messaging; the recipient privacy guard is preserved.
 
 ## Tests and remaining work
 
-Run `./gradlew test build` for the complete suite/build, and use
-`./gradlew unitTest integrationTest jacocoTestReport jacocoUnitTestReport` for
-separate tasks and reports. The final complete suite passes 517 tests with
-475/475 methods covered (100%). The separate unit task also covers 475/475 methods (100%); see VERIFICATION.md.
-
-Complete-file TSV imports now use the same transactional persistence boundary.
-Each row receives a CREATE event, and the batch receives an IMPORT event. Parsing,
-foreign-key, and audit failures roll back the entire batch. Brief/agent lookups
-bind values and report read errors instead of returning misleading empty lists.
-First-account file-write failures leave no account row; metadata failures attempt
-to remove the written credential file so bootstrap can be retried.
-
-The shared server isolates requests with a bounded worker pool and rejects forms
-larger than 64 KiB. A single incomplete login form no longer blocks other clients.
-This does not guarantee unlimited capacity or protection from all stalled clients.
-
-See DELIVERABLES.md for remaining teammate-specific documentation/carry-over
-questions. Passing tests and method coverage do not establish absence of all bugs.
+Run `./gradlew test build unitTest integrationTest jacocoTestReport jacocoUnitTestReport`.
+See VERIFICATION.md for measured results. Every new c/d method is covered in both
+reports. Both full-suite and unit-task method coverage are 100%; no tests are disabled.
+Mission history and agent status are integrated. Other unimplemented HW8 features
+are identified in DELIVERABLES.md; coverage does not establish their completion.
+Each teammate must run their own system test. Method coverage is not a guarantee
+that every possible bug has been found.

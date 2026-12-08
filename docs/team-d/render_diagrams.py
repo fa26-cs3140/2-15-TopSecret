@@ -35,7 +35,7 @@ def header(c, title, subtitle):
     c.setFont("Helvetica-Bold", 18)
     c.drawString(34, H - 38, title)
     c.setFont("Helvetica", 9)
-    c.drawString(34, H - 55, f"HW7 | source {args.source_ref} | {subtitle}")
+    c.drawString(34, H - 55, f"HW8 | source {args.source_ref} | {subtitle}")
     c.setStrokeColor(colors.HexColor("#a5b7c4"))
     c.line(34, H - 65, W - 34, H - 65)
 
@@ -93,11 +93,11 @@ def arrow(c, start, end, label="", dashed=False, triangle=False):
 
 # UML overview: relationship types plus an appendix of actual declarations.
 c = canvas.Canvas(str(OUT / "TeamD-ClassDiagram.pdf"), pagesize=(W, H))
-c.setTitle("HW7 Team D class diagram")
+c.setTitle("HW8 Team D class diagram")
 header(c, "Team D - Class Model", "solid: retained dependency; dashed: use or realization")
 box(c, 34, 430, 180, 95, "AppController / terminal", ["External entry-point boundary", "Validates forms / current actor"], True)
 box(c, 280, 430, 205, 95, "RecordEditor<T>", ["Authorizes administrator changes", "Creates AuditEvent" ])
-box(c, 555, 430, 203, 95, "<<interface>> Store<T>", ["create(record, event): int", "createAll(records, event): List<Integer>", "update(id, record, event): boolean"])
+box(c, 555, 430, 203, 95, "<<interface>> Store<T>", ["create(record, event): int", "createAll(records, event): List<Integer>", "update(id, record, event): boolean", "createLinkedBrief(record, missionId, event)"])
 box(c, 555, 270, 203, 100, "SqliteRecordStore", ["Implements Store<Object>", "Record + junctions + audit", "One SQLite transaction"])
 box(c, 280, 270, 205, 100, "<<record>> AuditEvent", ["username, action, type, timestamp", "forRecord(id): AuditLogEntry"])
 box(c, 34, 270, 180, 100, "AuditLogManager", ["Implements AuditLogService", "Uses AuditLogStore"])
@@ -134,10 +134,29 @@ c.setFont("Helvetica", 9)
 c.drawString(34, 175, "Session stores an account snapshot and last activity; lookups revalidate persisted metadata.")
 c.drawString(34, 160, "Tokens are process-local. Database schema and entity relations are documented separately.")
 footer(c, "Full signatures, constructors, fields, getters and setters follow; external boundaries are not redefined.")
+c.showPage()
+header(c, "Team D - HW8 Mission Briefs and Notifications", "c/d integration boundaries; existing tables and authentication retained")
+box(c, 34, 410, 215, 105, "MissionBriefHandler", ["GET/POST mission-scoped form", "/missions/{id}/briefs/new", "Administrator authorization"])
+box(c, 287, 410, 215, 105, "AppController / RecordEditor", ["Validate brief and referring mission", "Capture actor and UTC audit time", "createLinkedBrief"])
+box(c, 540, 410, 215, 105, "SqliteRecordStore", ["Append generated brief + junction", "CREATE/BRIEF + UPDATE/MISSION", "One commit or full rollback"])
+arrow(c, (249, 463), (287, 463), "calls")
+arrow(c, (502, 463), (540, 463), "uses")
+box(c, 34, 220, 215, 115, "PageHandler / edit forms", ["Shared authenticated HTML rendering", "Unread supplier passed to forms", "No JavaScript"])
+box(c, 287, 220, 215, 115, "MessageService", ["Authenticated recipient only", "unreadCount from persistent inbox", "Opening a message changes read state"])
+box(c, 540, 220, 215, 115, "AgencyInterface", ["Main-menu unread indicator", "Option 10 opens messages", "Mission detail: add brief prompt"])
+arrow(c, (249, 278), (287, 278), "queries")
+arrow(c, (540, 278), (502, 278), "queries")
+c.setFillColor(INK); c.setFont("Helvetica", 10)
+c.drawString(34, 155, "No new table: append J_MISSION_BRIEFS and reuse AGENT_MESSAGES read state.")
+c.drawString(34, 134, "Existing mission agents/briefs stay intact; failed writes leave no orphan brief or audit event.")
+c.drawString(34, 113, "Notification rendering does not mark messages read and grants no administrator inbox override.")
+footer(c, "Team B agent status/history is integrated; its completed implementation is retained unchanged.")
 c.save()
 
 # Build declaration appendix from compiled classes, then merge with overview.
 classes = [
+    "org.controller.MissionBriefHandler", "org.model.messaging.MessageService",
+    "org.controller.MessageWebHandler", "org.controller.messaging.MessageController", "org.view.HtmlPage",
     "org.managers.RecordImport", "org.managers.FileHandler",
     "org.managers.RecordEditor", "org.managers.RecordEditor$Store", "org.managers.RecordEditor$AuditEvent",
     "org.managers.SqliteRecordStore", "org.managers.RecordRelationships", "org.managers.RecordSearch",
@@ -154,7 +173,7 @@ frames = [Frame(34, 42, 351, 480, leftPadding=4, rightPadding=4, topPadding=4, b
           Frame(407, 42, 351, 480, leftPadding=4, rightPadding=4, topPadding=4, bottomPadding=4)]
 def api_page(c, doc):
     header(c, "Team D - Compiled Class Declarations", "javap -p; package qualifiers shortened for readability")
-    footer(c, "No API signatures are invented. Compiler lambda bodies are omitted; record accessors are retained.", c.getPageNumber() + 2)
+    footer(c, "No API signatures are invented. Compiler lambda bodies are omitted; record accessors are retained.", c.getPageNumber() + 3)
 doc.addPageTemplates([PageTemplate(id="api", frames=frames, onPage=api_page)])
 style = ParagraphStyle("class", fontName="Helvetica-Bold", fontSize=9, leading=11, spaceAfter=5)
 code_style = ParagraphStyle("code", fontName="Courier", fontSize=7.2, leading=8.7)
@@ -177,13 +196,13 @@ writer = PdfWriter()
 for pdf in [OUT / "TeamD-ClassDiagram.pdf", api_file]:
     for page in PdfReader(pdf).pages:
         writer.add_page(page)
-writer.add_metadata({"/Title": "HW7 Team D class diagram and compiled declarations"})
+writer.add_metadata({"/Title": "HW8 Team D class diagram and compiled declarations"})
 with (OUT / "TeamD-ClassDiagram.pdf").open("wb") as output:
     writer.write(output)
 
 # Entity-only ERD: no column names or field boxes.
 c = canvas.Canvas(str(OUT / "TeamD-ERD.pdf"), pagesize=(W, H))
-c.setTitle("HW7 Team D entity relationship diagram")
+c.setTitle("HW8 Team D entity relationship diagram")
 header(c, "Agency Entity Relationships", "conceptual ERD: entity names and relationships only; columns are in DESIGN.md")
 nodes = {
     "COUNTRIES": (34, 460, 130, 42), "FACILITIES": (240, 460, 130, 42),
@@ -191,6 +210,7 @@ nodes = {
     "MISSIONS": (240, 305, 130, 42), "J_MISSION_AGENTS": (450, 305, 150, 42),
     "USERS": (640, 305, 130, 42), "BRIEFS": (34, 150, 130, 42),
     "J_MISSION_BRIEFS": (230, 150, 150, 42), "AUDIT_LOG": (640, 150, 130, 42),
+    "AGENT_MISSION_HISTORY": (440, 210, 175, 42),
 }
 def relation(start, end, parent, child, label):
     x1,y1=start; x2,y2=end
@@ -215,6 +235,21 @@ relation((164,171),(230,171),"0..1","0..*","supports")
 relation((705,305),(705,192),"1","0..*","acts")
 relation((705,347),(705,460),"1","0..*","sends")
 relation((590,481),(640,481),"1","0..*","receives")
+# History retains agent/mission pairs independently of current assignments.
+c.setStrokeColor(INK)
+for points in [[(570, 460), (570, 440), (625, 440), (625, 231), (615, 231)],
+               [(350, 305), (350, 285), (410, 285), (410, 231), (440, 231)]]:
+    path = c.beginPath()
+    path.moveTo(*points[0])
+    for point in points[1:]:
+        path.lineTo(*point)
+    c.drawPath(path)
+c.setFillColor(INK); c.setFont("Helvetica", 8)
+c.drawString(577, 444, "1")
+c.drawString(617, 257, "0..*")
+c.drawString(356, 293, "1")
+c.drawString(416, 238, "0..*")
+c.drawString(445, 275, "history persists after unassignment")
 for name, bounds in nodes.items():
     box(c,*bounds,name)
 c.setFillColor(INK);c.setFont("Helvetica",8.5)
@@ -230,7 +265,7 @@ c.save()
 
 # Team D wireframes: current related-data and terminal access-control screens.
 c=canvas.Canvas(str(OUT/"TeamD-Wireframes.pdf"),pagesize=(W,H))
-c.setTitle("HW7 Team D related-data search and session wireframes")
+c.setTitle("HW8 Team D related-data search and session wireframes")
 header(c,"Team D - Related Record Screens","brackets denote clickable internal links; create/edit actions require an administrator")
 def screen(x,y,w,h,title,lines):
     c.setStrokeColor(INK);c.setFillColor(colors.white);c.rect(x,y,w,h,fill=1)
@@ -242,21 +277,30 @@ def screen(x,y,w,h,title,lines):
         for part in textwrap.wrap(line,66 if w>600 else 49,replace_whitespace=False) or [""]:
             c.drawString(x+12,cursor,part);cursor-=13
     assert cursor>=y+4, f"Screen overflow: {title}"
-nav=["[Menu] [Briefs] [Agents] [Facilities] [Countries]", "[Facilities] [Missions] [Messages] [Audit] [Log out]"]
+nav=["[Menu] [Briefs] [Agents] [Facilities] [Countries]", "[Missions] [Messages] [Audit] [Log out]"]
 screen(34,130,350,380,"Facility detail",nav+["", "Name: Blackwood Annex", "Abbreviation: BA", "Country: Afghanistan", "[Edit facility]", "", "Related records", "[country /countries/1 - Afghanistan]", "[agent /agents/2 - ghost]", "[mission /missions/4 - Recon]"])
-screen(408,130,350,380,"Mission detail",nav+["", "Title: Recon", "Brief Ids: 1", "Agent Ids: 2", "Facility Id: 1", "[Edit mission]", "", "Related records", "[facility /facilities/1 - Blackwood Annex]", "[brief /briefs/1 - Field notes]", "[agent /agents/2 - ghost]"])
+screen(408,130,350,380,"Mission detail",nav+["", "Title: Recon", "Brief Ids: 1", "Agent Ids: 2", "Facility Id: 1", "[Edit mission] [Add a brief]", "", "Related records", "[facility /facilities/1 - Blackwood Annex]", "[brief /briefs/1 - Field notes]", "[agent /agents/2 - ghost]"])
 c.setFillColor(INK);c.setFont("Helvetica",9)
 c.drawString(34,97,"Agent detail links to facility and assigned missions; brief detail links to assigned missions.")
 c.drawString(34,82,"Country detail links to facilities. No related records produces the current empty-related-data state.")
-c.drawString(34,67,"The duplicated Facilities navigation link is current shared behavior and remains an owner handoff.")
-footer(c,"Team C's inbox/compose/read-state screens and Team B's full edit workflow require their owners' wireframes.")
+c.drawString(34,67,"Mission detail offers Add a brief for administrators; existing assignments are preserved.")
+footer(c,"Shared HW8 wireframes cover messaging and edits; Team B wireframes show agent status and history.")
 c.showPage()
 header(c,"Team D - Terminal Search and Sessions","actual terminal workflows, plus browser outcomes after timeout or revocation")
 screen(34,335,724,175,"Search records - main menu option 11",["Search text: nightbird", "brief 7. Field notes", "agent 12. Mira", "", "Case-insensitive literal match across current agency text fields.", "No matching records. appears when there are no results.", "Returns to the main menu after listing matches."])
-screen(34,115,724,195,"Manage web sessions - option 12 in -web-admin",["Username | Token | Last activity (UTC)", "ghost | <full session token> | 2026-11-20T15:00:00Z", "Token to revoke, r to refresh, or Enter to return:", "<selected full token>", "Session revoked.", "", "Only current administrators can list/revoke tokens.", "Listing/refreshing this screen does not refresh a browser's timer."])
+screen(34,115,724,195,"Manage web sessions - option 12 in -web-admin",["Username | Token | Last activity (UTC)", "ghost | <full session token> | 2026-12-04T15:00:00Z", "Token to revoke, r to refresh, or Enter to return:", "<selected full token>", "Session revoked.", "", "Only current administrators can list/revoke tokens.", "Listing/refreshing this screen does not refresh a browser's timer."])
 c.setFillColor(INK);c.setFont("Helvetica",9)
 c.drawString(34,84,"Browser: active request refreshes last activity. At 30 minutes idle, the next request redirects to login.")
 c.drawString(34,69,"Revoked token: next request redirects to login. Terminal exit stops its managed web server.")
 footer(c,"A request already in progress is not retroactively cancelled; subsequent requests must authenticate again.")
+c.showPage()
+header(c, "Team D - HW8 Brief Form and Unread Indicators", "plain HTML and terminal workflows; recipient-scoped persistent state")
+screen(34,140,350,365,"Add brief to mission 4",nav+["", "New brief for mission 4.", "Title: [                         ]", "Date:  [yyyy-mm-dd               ]", "Text:  [                         ]", "       [                         ]", "[Save] [Cancel -> mission 4]", "", "Save -> /missions/4", "Invalid input -> retain values + error", "Non-admin -> access denied"])
+screen(408,330,350,175,"Authenticated web page",nav+["", "[New messages: 2 unread -> /messages]", "<current page content>", "Opening a message updates the count."])
+screen(408,140,350,165,"Next terminal main menu",["Top Secret Main Menu", "New messages: 2 unread (option 10).", "9. Send an agent message", "10. My messages", "<other menu options>", "No unread messages -> no indicator"])
+c.setFillColor(INK);c.setFont("Helvetica",9)
+c.drawString(34,100,"A body-supplied mission ID cannot redirect a brief to another mission.")
+c.drawString(34,83,"Anonymous users authenticate; only administrators create briefs. Notifications never open messages.")
+footer(c,"Notification read failures show unavailable; restart preserves unread state in the existing message table.")
 c.save()
 print("Rendered TeamD-ClassDiagram.pdf, TeamD-ERD.pdf, TeamD-Wireframes.pdf")

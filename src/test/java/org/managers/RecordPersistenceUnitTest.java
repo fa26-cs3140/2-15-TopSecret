@@ -32,6 +32,7 @@ class RecordPersistenceUnitTest {
         when(prepared.executeUpdate()).thenReturn(1);
         when(statement.executeQuery("SELECT last_insert_rowid()")).thenReturn(generated);
         when(generated.getInt(1)).thenReturn(7);
+        when(prepared.executeQuery()).thenReturn(mock(ResultSet.class)); // the mission's agent is not Inactive or Dead
         var event = new RecordEditor.AuditEvent("admin", "CREATE", RecordType.BRIEF, LocalDateTime.now());
 
         try (MockedStatic<DriverManager> driver = mockStatic(DriverManager.class)) {
@@ -53,6 +54,15 @@ class RecordPersistenceUnitTest {
             verify(connection, never()).rollback();
             verify(connection, times(7)).prepareStatement(startsWith("INSERT INTO audit_log"));
             verify(connection, never()).prepareStatement(contains("O'Brien"));
+            clearInvocations(connection, prepared);
+            assertEquals(7, store.createLinkedBrief(new Brief(1, "Linked", "2026-12-04", "Text", null), 12, event));
+            verify(connection).prepareStatement("INSERT INTO j_mission_briefs (missionId, briefId) VALUES (?, ?)");
+            verify(prepared).setInt(1, 12);
+            verify(prepared).setInt(2, 7);
+            verify(connection, times(2)).prepareStatement(startsWith("INSERT INTO audit_log"));
+            verify(connection).commit();
+            assertThrows(IllegalArgumentException.class, () -> store.createLinkedBrief("invalid", 12, event));
+
         }
     }
 }

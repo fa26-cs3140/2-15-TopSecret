@@ -22,6 +22,10 @@ public final class MessageController {
         this.view = view;
     }
 
+    public long unreadCount() {
+        return service.unreadCount();
+    }
+
     public void listAgents() {
         view.showAgents(service.getAgents());
     }

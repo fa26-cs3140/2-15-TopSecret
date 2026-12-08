@@ -1,7 +1,6 @@
 package org.controller;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
@@ -10,20 +9,25 @@ import org.managers.AuditLogManager;
 import org.managers.BriefManager;
 import org.managers.FacilityManager;
 import org.managers.MissionManager;
+import org.managers.RecordEditor;
+import org.managers.SqliteRecordStore;
 import org.managers.SqliteUserAccountStore;
 import org.model.AgentStatus;
+import org.model.Mission;
+import org.model.MissionHistoryEntry;
 import org.model.RecordType;
 import org.model.UserAccount;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 // Agent status through the shared controller and a real database.
-@Disabled("HW8 week 2: agent status (feature g)")
 class AgentStatusIntegrationTest {
 
     @TempDir
@@ -155,5 +159,68 @@ class AgentStatusIntegrationTest {
         assertTrue(agents.updateRecord("id", "1", "status", "Inactive"));
         agents.createTable();
         assertEquals(AgentStatus.INACTIVE, agents.getRecords("id", "1").get(0).getStatus());
+    }
+
+    private int count(String sql) throws Exception {
+        try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement();
+             var result = statement.executeQuery(sql)) {
+            return result.getInt(1);
+        }
+    }
+
+    // The controller checks the status before it saves. If another save makes the agent Inactive in
+    // between, the mission save must still be rejected, so every write path checks again inside its
+    // own transaction and saves nothing.
+    @Test
+    void statusIsCheckedAgainInsideTheSaveTransaction() throws Exception {
+        int ghost = createAgent("Ghost", "Active");
+        int recon = createMission("Recon", "");
+        assertTrue(new AgentManager(url).updateRecord("id", String.valueOf(ghost), "status", "Inactive"));
+        SqliteRecordStore store = new SqliteRecordStore(url);
+        MissionManager missions = new MissionManager(url);
+        int[] none = new int[0];
+        int[] withGhost = {ghost};
+        String rule = "Agent Ghost is Inactive and cannot be assigned to a mission.";
+
+        assertRejected(rule, () -> store.create(new Mission(1, "Overwatch", none, withGhost, facilityId),
+                new RecordEditor.AuditEvent("boss", "CREATE", RecordType.MISSION, LocalDateTime.now())));
+        assertRejected(rule, () -> store.update(recon, new Mission(recon, "Recon", none, withGhost, facilityId),
+                new RecordEditor.AuditEvent("boss", "UPDATE", RecordType.MISSION, LocalDateTime.now())));
+        assertRejected(rule, () -> missions.replaceAssignments(recon, none, withGhost));
+        assertRejected(rule, () -> missions.addRecord("Sandtrap", none, withGhost, facilityId));
+
+        assertEquals(1, count("SELECT COUNT(*) FROM missions"));
+        assertEquals(0, count("SELECT COUNT(*) FROM j_mission_agents"));
+        assertEquals(0, count("SELECT COUNT(*) FROM agent_mission_history"));
+        assertEquals("Recon", controller.formValues(RecordType.MISSION, recon).get("title"));
+    }
+
+    // An older database can have an agent with a date of death still assigned to a mission. Adding the
+    // status column makes that agent Dead, so setup keeps the mission in their history and then
+    // removes the current assignment. Active agents keep theirs.
+    @Test
+    void deadAgentsFromAnOlderDatabaseLoseCurrentAssignmentsButKeepHistory() throws Exception {
+        url = "jdbc:sqlite:" + directory.resolve("old-missions.db");
+        try (var connection = DriverManager.getConnection(url); var statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE agents (id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+                    + "dateOfBirth DATE NOT NULL, dateOfDeath DATE, notes TEXT, facilityId INTEGER)");
+            statement.execute("INSERT INTO agents VALUES (1, 'Ghost', '1990-01-01', NULL, NULL, 1), "
+                    + "(2, 'Mirage', '1990-01-01', '2020-01-01', NULL, 1)");
+            statement.execute("CREATE TABLE missions (id INTEGER PRIMARY KEY, title TEXT NOT NULL, "
+                    + "facilityId INTEGER NOT NULL)");
+            statement.execute("CREATE TABLE j_mission_agents (missionId INTEGER, agentId INTEGER, "
+                    + "PRIMARY KEY (missionId, agentId))");
+            statement.execute("INSERT INTO missions VALUES (1, 'Recon', 1)");
+            statement.execute("INSERT INTO j_mission_agents VALUES (1, 1), (1, 2)");
+        }
+        AgentManager agents = new AgentManager(url);
+
+        agents.createTable(); // the order the program uses: agents first, then missions
+        new MissionManager(url).createTable();
+        new MissionManager(url).createTable(); // running it again changes nothing
+
+        assertEquals(List.of(new MissionHistoryEntry(1, "Recon", false)), agents.getMissionHistory(2));
+        assertEquals(List.of(new MissionHistoryEntry(1, "Recon", true)), agents.getMissionHistory(1));
+        assertEquals(1, count("SELECT COUNT(*) FROM j_mission_agents"));
     }
 }

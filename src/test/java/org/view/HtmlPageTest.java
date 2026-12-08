@@ -65,4 +65,11 @@ class HtmlPageTest {
     void listHandlesShortLinkList() {
         assertTrue(HtmlPage.list("a\nb", List.of("/x")).contains("<li>b</li>"));
     }
+    @org.junit.jupiter.api.Test
+    void unreadIndicatorIsAuthenticatedAndUnavailableIsNotAnEmptyInboxClaim() {
+        assertTrue(HtmlPage.page("Menu", "Body", true, false, 2).contains("New messages: 2 unread"));
+        assertFalse(HtmlPage.page("Login", "Body", false, false, 2).contains("New messages:"));
+        assertTrue(HtmlPage.page("Menu", "Body", true, false, -1).contains("notifications temporarily unavailable"));
+    }
+
 }

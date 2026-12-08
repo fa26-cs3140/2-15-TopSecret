@@ -5,10 +5,12 @@ import com.sun.net.httpserver.HttpHandler;
 import org.model.RecordType;
 import org.model.UserAccount;
 import org.view.HtmlPage;
+import org.view.AuditLogView;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // Serves /menu, /audit, /logout and the record pages for logged-in users; create/edit URLs go to EditHandler.
 // Requests without a valid session cookie are redirected to the login page.
@@ -18,6 +20,7 @@ public class PageHandler implements HttpHandler {
     private final SessionManager sessions;
     private final EditHandler edits;
     private final MessageWebHandler messaging;
+    private final MissionBriefHandler missionBriefs;
 
     // messaging may be null, in which case /messages pages are not found.
     public PageHandler(AppController controller, SessionManager sessions, MessageWebHandler messaging) {
@@ -27,8 +30,9 @@ public class PageHandler implements HttpHandler {
 
         this.controller = controller;
         this.sessions = sessions;
-        this.edits = new EditHandler(controller);
+        this.edits = new EditHandler(controller, this::unreadCount);
         this.messaging = messaging;
+        this.missionBriefs = new MissionBriefHandler(controller, this::unreadCount);
     }
 
     @Override
@@ -41,6 +45,16 @@ public class PageHandler implements HttpHandler {
         }
 
         String path = exchange.getRequestURI().getPath();
+
+        if (MissionBriefDownloadHandler.missionId(path) != null) {
+            new MissionBriefDownloadHandler(controller).handle(exchange, user);
+            return;
+        }
+
+        if (MissionBriefHandler.missionId(path) != null) {
+            missionBriefs.handle(exchange, user);
+            return;
+        }
 
         // Messaging request
         if (path.equals("/messages") || path.startsWith("/messages/")) {
@@ -62,8 +76,7 @@ public class PageHandler implements HttpHandler {
                 WebServer.redirect(exchange, "/");
             }
             case "/menu" -> showMenu(exchange, user);
-            case "/audit" -> send(exchange, user, user.isAdmin() ? 200 : 403, "Audit Log",
-                    HtmlPage.list(controller.auditLog(user), null));
+            case "/audit" -> showAudit(exchange, user);
             default -> showRecords(exchange, user, path);
         }
     }
@@ -76,6 +89,31 @@ public class PageHandler implements HttpHandler {
                 + "<li><a href=\"/messages\">Messages</a></li>\n"
                 + (user.isAdmin() ? "<li><a href=\"/audit\">Review audit log</a></li>\n" : "") + "</ul>";
         send(exchange, user, 200, "Main Menu", body);
+    }
+
+    private void showAudit(HttpExchange exchange, UserAccount user) throws IOException {
+        if (!user.isAdmin()) {
+            send(exchange, user, 403, "Audit Log", HtmlPage.list(controller.auditLog(user), null));
+            return;
+        }
+
+        String query = exchange.getRequestURI().getRawQuery();
+
+        Map<String, String> filters = query == null ? Map.of() : WebServer.parseForm(query);
+
+        String username = filters.getOrDefault("user", "");
+        String sort = filters.getOrDefault("sort", "asc");
+
+        if (!sort.equals("asc") && !sort.equals("desc")) {
+            send(exchange, user, 400, "Audit Log", "<p>Invalid sort order.</p>");
+            return;
+        }
+
+        boolean descending = sort.equals("desc");
+
+        String entries = controller.auditLog(user, username, descending);
+
+        send(exchange, user, 200, "Audit Log", AuditLogView.render(username, descending, entries));
     }
 
     // /briefs, /briefs/3, /agents, /agents/2, /facilities, /facilities/1, /missions, /missions/4
@@ -113,10 +151,24 @@ public class PageHandler implements HttpHandler {
             send(exchange, user, 404, "Not Found", "<p>Record not found.</p>");
             return;
         }
-        String body = HtmlPage.paragraphs(controller.readRecord(type, id, user));
+        String details = controller.readRecord(type, id, user);
+        // The web page lists the history as links below, so drop the terminal's one-line version.
+        details = details.lines().filter(line -> !line.startsWith(AppController.HISTORY_LABEL))
+                .collect(java.util.stream.Collectors.joining("\n"));
+        String body = HtmlPage.paragraphs(details);
         body += org.view.RelatedRecordView.links(controller.relatedRecords(type, id));
+        if (type == RecordType.AGENT) {
+            body += org.view.MissionHistoryView.section(controller.missionHistory(id));
+        }
         if (controller.canEdit(user)) {
             body += "<p><a href=\"/" + segment + "/" + id + "/edit\">Edit " + type.getSingular() + "</a></p>\n";
+        }
+        if (type == RecordType.MISSION && controller.canEdit(user)) {
+            body += "<p><a href=\"/missions/" + id + "/briefs/new\">Add a brief</a></p>\n";
+        }
+        // Download link
+        if (type == RecordType.MISSION) {
+            body += "<p><a href=\"/missions/" + id + "/briefs/download\">Download briefs as JSON</a></p>\n";
         }
         send(exchange, user, 200, type.getTitle(), body);
     }
@@ -143,8 +195,12 @@ public class PageHandler implements HttpHandler {
         return hrefs;
     }
 
-    private static void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
+    private long unreadCount(UserAccount user) {
+        return messaging == null ? 0 : messaging.unreadCount(user);
+    }
+
+    private void send(HttpExchange exchange, UserAccount user, int status, String title, String body)
             throws IOException {
-        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin()));
+        WebServer.send(exchange, status, HtmlPage.page(title, body, true, user.isAdmin(), unreadCount(user)));
     }
 }

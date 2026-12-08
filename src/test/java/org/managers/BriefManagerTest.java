@@ -389,4 +389,79 @@ public class BriefManagerTest {
             assertFalse(rs.next());
         }
     }
+
+    @Test
+    void testGetMissionBriefsReturnsOnlyAssociatedBriefs() throws SQLException {
+
+        BriefManager manager = createManagerWithValidSchema();
+
+        insertTestBrief(1, "First Brief", null);
+        insertTestBrief(2, "Unrelated Brief", null);
+        insertTestBrief(3, "Second Brief", null);
+
+        try (Connection conn = DriverManager.getConnection(testUrl);
+             Statement stmt = conn.createStatement()) {
+            stmt.execute("""
+            CREATE TABLE j_mission_briefs (
+                missionId INTEGER NOT NULL,
+                briefId INTEGER NOT NULL,
+                PRIMARY KEY (missionId, briefId)
+            )
+        """);
+
+            stmt.execute("""
+            INSERT INTO j_mission_briefs
+            VALUES (7, 3), (8, 2), (7, 1)
+        """);
+        }
+
+        List<Brief> result = manager.getMissionBriefs(7);
+
+        assertEquals(2, result.size());
+
+        assertEquals(1, result.get(0).getId());
+        assertEquals(3, result.get(1).getId());
+
+        assertEquals("First Brief", result.get(0).getTitle());
+        assertEquals("Second Brief", result.get(1).getTitle());
+
+        assertFalse(result.stream().anyMatch(brief -> brief.getId() == 2));
+    }
+
+    @Test
+    void testGetMissionBriefsReturnsEmptyList() throws SQLException {
+
+        BriefManager manager = createManagerWithValidSchema();
+
+        insertTestBrief(1, "Unrelated Brief", null);
+
+        try (
+                Connection conn = DriverManager.getConnection(testUrl);
+                Statement stmt = conn.createStatement()
+        ) {
+            stmt.execute("""
+            CREATE TABLE j_mission_briefs (
+                missionId INTEGER NOT NULL,
+                briefId INTEGER NOT NULL,
+                PRIMARY KEY (missionId, briefId)
+            )
+        """);
+
+            stmt.execute("""
+            INSERT INTO j_mission_briefs VALUES (8, 1)
+        """);
+        }
+
+        assertTrue(manager.getMissionBriefs(7).isEmpty());
+    }
+
+    @Test
+    void testGetMissionBriefsThrowsWhenDatabaseQueryFails() throws SQLException {
+
+        BriefManager manager = createManagerWithValidSchema();
+
+        // The junction table intentionally does not exist.
+
+        assertThrows(IllegalStateException.class, () -> manager.getMissionBriefs(7));
+    }
 }

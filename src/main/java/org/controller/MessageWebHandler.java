@@ -37,6 +37,18 @@ public final class MessageWebHandler {
         this.store = Objects.requireNonNull(store);
     }
 
+    /** Returns only this recipient's unread count; no message is opened. */
+    public long unreadCount(UserAccount user) {
+        if (user == null) {
+            return 0;
+        }
+        try {
+            return new AuthenticatedMessageService(agents, users, store, user).unreadCount();
+        } catch (IllegalArgumentException | IllegalStateException unavailable) {
+            return -1;
+        }
+    }
+
     /** Routes a request using the authenticated user's identity. */
     public void handle(HttpExchange exchange, UserAccount user) throws IOException {
         // Verify that a user is logged in
@@ -187,7 +199,7 @@ public final class MessageWebHandler {
         WebServer.send(
                 exchange,
                 status,
-                HtmlPage.page(title, body, true, user.isAdmin())
+                HtmlPage.page(title, body, true, user.isAdmin(), unreadCount(user))
         );
     }
 }

@@ -102,86 +102,54 @@ public class MissionManager extends IDatabaseManager<Mission>
     @Override 
     public List<Mission> getRecords(String column, String key)
     {
+        if (!java.util.Arrays.asList(columns).contains(column)) {
+            throw new IllegalArgumentException("Unknown mission column.");
+        }
         List<Mission> missions = new ArrayList<>();
-        try (Connection c = connect();
-             ResultSet rs = c.createStatement().executeQuery("SELECT * FROM " + this.tableName + 
-                                                            " WHERE " + column + " LIKE " + "\'" + key + "\'" + 
-                                                            " ORDER BY id")) {
-            // If rs is empty, we found no records and we stop and return an empty list
-            if (!rs.isBeforeFirst())
-            {
-                return new ArrayList<>();
+        String sql = "SELECT * FROM missions WHERE " + column + " LIKE ? ORDER BY id";
+        try (Connection connection = connect(); var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, key);
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next())
+                {
+                    int id = rs.getInt(this.columns[0]);
+                    String title = rs.getString(this.columns[1]);
+                    int facilityId = Integer.parseInt(rs.getString(this.columns[2]));
+                    int missionRuleId = rs.getInt(this.columns[3]);
+                    boolean active = rs.getInt(this.columns[4]) > 0;
+                    int[] briefIds = getJuncBriefIds(connection, id);
+                    int[] agentIds = getJuncAgentIds(connection, id);
+                    missions.add(new Mission(id, title, briefIds, agentIds, facilityId, missionRuleId, active));
+                }
             }
-
-            // This is the data stored at this table, now get data from junction tables
-            while (rs.next())
-            {
-                int id = rs.getInt(this.columns[0]);
-                String title = rs.getString(this.columns[1]);
-                int facilityId = Integer.parseInt(rs.getString(this.columns[2]));
-                int missionRuleId = rs.getInt(this.columns[3]);
-                boolean active = rs.getInt(this.columns[4]) > 0;
-                int[] briefIds = getJuncBriefIds(id);
-                int[] agentIds = getJuncAgentIds(id);
-                missions.add(new Mission(id, title, briefIds, agentIds, facilityId, missionRuleId, active));
-            }
-
-            // Now create a list of all the missions
         } catch (SQLException e) {
             throw new IllegalStateException("Unable to read missions.", e);
         }
-
-        // Now we can FINALLY return it
         return missions;
     }
 
-    private int[] getJuncBriefIds(int missionId)
-    {
-        String sql = "SELECT * FROM " + this.juncBriefTableName
-                     + " WHERE missionId = '%d'".formatted(missionId);
-        List<Integer> ids = new ArrayList<>();
-        try (Connection c = connect(); ResultSet rs = c.createStatement().executeQuery(sql))
-        {
-            while (rs.next()) {
-                ids.add(rs.getInt("briefId"));
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read mission assignments.", e);
-        }
-
-        // Create a return array here
-        int[] returnIds = new int[ids.size()];
-        for (int i = 0; i < returnIds.length; i++)
-        {
-            returnIds[i] = ids.get(i);
-        }
-
-        return returnIds;
+    private int[] getJuncBriefIds(Connection connection, int missionId) {
+        return junctionIds(connection, juncBriefTableName, "briefId", missionId);
     }
 
-    private int[] getJuncAgentIds(int missionId)
-    {
+    private int[] getJuncAgentIds(Connection connection, int missionId) {
+        return junctionIds(connection, juncAgentTableName, "agentId", missionId);
+    }
 
-        String sql = "SELECT * FROM " + this.juncAgentTableName
-                     + " WHERE missionId = '%d'".formatted(missionId);
+    private static int[] junctionIds(Connection connection, String table, String column, int missionId) {
         List<Integer> ids = new ArrayList<>();
-        try (Connection c = connect(); ResultSet rs = c.createStatement().executeQuery(sql))
-        {
-            while (rs.next()) {
-                ids.add(rs.getInt("agentId"));
+        try (var statement = connection.prepareStatement("SELECT " + column + " FROM " + table
+                + " WHERE missionId = ? ORDER BY " + column)) {
+            statement.setInt(1, missionId);
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    ids.add(rows.getInt(column));
+                }
             }
-        } catch (SQLException e) {
-            throw new IllegalStateException("Unable to read mission assignments.", e);
+        } catch (SQLException failure) {
+            throw new IllegalStateException("Unable to read mission assignments.", failure);
         }
-
-        // Create a return array here
-        int[] returnIds = new int[ids.size()];
-        for (int i = 0; i < returnIds.length; i++)
-        {
-            returnIds[i] = ids.get(i);
-        }
-
-        return returnIds;
+        return ids.stream().mapToInt(Integer::intValue).toArray();
     }
 
     // TODO: Add records to junction tables to match IDs
@@ -306,6 +274,7 @@ public class MissionManager extends IDatabaseManager<Mission>
                     jstmt.executeBatch();
                     DebugHelper.debugPrintln("Executed agent batch successfully!");
                 }
+                new MissionHistoryStore(this.url).record(c, genMissionId, agentIds);
             }
             // We good
             c.commit();
@@ -366,6 +335,7 @@ public class MissionManager extends IDatabaseManager<Mission>
             {
                 replaceJunctionRows(c, this.juncBriefTableName, "briefId", missionId, briefIds);
                 replaceJunctionRows(c, this.juncAgentTableName, "agentId", missionId, agentIds);
+                new MissionHistoryStore(this.url).record(c, missionId, agentIds);
                 c.commit();
             }
             catch (SQLException e)
@@ -507,8 +477,10 @@ public class MissionManager extends IDatabaseManager<Mission>
         } catch (SQLException e)
         {
             DebugHelper.debugPrintln(e.getMessage());
+            return;
         }
-        return;
+        // Needs j_mission_agents, so it comes after the tables above.
+        new MissionHistoryStore(this.url).createTable();
     }
 
     /**
