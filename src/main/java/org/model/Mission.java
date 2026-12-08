@@ -46,10 +46,12 @@ public class Mission {
 
         this.id = id;
         this.title = title;
+
+
         this.briefIds = briefIds;
         this.agentIds = agentIds;
         this.facilityId = facilityId;
-        this.missionRule = missionRule;
+        this.setMissionRule(missionRule);
         this.active = active;
     }
 
