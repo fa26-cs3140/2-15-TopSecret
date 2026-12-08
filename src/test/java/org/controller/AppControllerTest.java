@@ -460,4 +460,31 @@ class AppControllerTest {
 
         verifyNoInteractions(auditLog);
     }
+
+    @Test
+    void missionDownloadReturnsOnlyLinkedBriefsAndAuditsReads() {
+
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of(new Mission(7, "Recon", new int[]{2}, new int[0], 1)));
+
+        Brief brief = new Brief(2, "Notes", "2026-12-05", "Text", null);
+
+        when(briefManager.getMissionBriefs(7)).thenReturn(List.of(brief));
+
+        assertEquals(List.of(brief), controller.missionBriefsForDownload(7, standard).orElseThrow());
+
+        verify(auditLog).log("agent_7", "READ", "MISSION", "7");
+        verify(auditLog).log("agent_7", "READ", "BRIEF", "2");
+    }
+
+    @Test
+    void missionDownloadRejectsMissingMissionAndAnonymousUser() {
+
+        assertThrows(SecurityException.class, () -> controller.missionBriefsForDownload(7, null));
+
+        when(missionManager.getRecords("id", "%")).thenReturn(List.of());
+
+        assertTrue(controller.missionBriefsForDownload(7, standard).isEmpty());
+
+        verifyNoInteractions(briefManager, auditLog);
+    }
 }
