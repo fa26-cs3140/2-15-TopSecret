@@ -209,4 +209,43 @@ class TerminalRecordIntegrityIntegrationTest {
         ui.enableSessionManagement(new SessionManager(accounts));
         return ui;
     }
+    @Test
+    void terminalEditingPersistsAuditedChangesAndRollsBackAnAuditFailure() throws Exception {
+        int id = briefs.addRecord("Old", "2026-12-01", "Old text").getId();
+        ui("1\n5\n" + id + "\nUpdated\n\nNew text\n0\n0\n").run();
+        var saved = briefs.getRecords("id", String.valueOf(id)).getFirst();
+        assertEquals("Updated", saved.getTitle());
+        assertEquals("2026-12-01", saved.getDate());
+        assertEquals("New text", saved.getText());
+        assertEquals(1, audit.getAuditLog().stream().filter(e -> e.getAction().equals("UPDATE")
+                && e.getContentType().equals("BRIEF") && e.getContentIdentifier().equals(String.valueOf(id))).count());
+        try (var c = DriverManager.getConnection(url); var s = c.createStatement()) {
+            s.execute("CREATE TRIGGER reject_edit BEFORE INSERT ON audit_log WHEN NEW.action = 'UPDATE' "
+                    + "BEGIN SELECT RAISE(ABORT, 'test'); END");
+        }
+        ui("1\n5\n" + id + "\nRejected\n\nRejected text\n0\n0\n").run();
+        assertEquals("Updated", briefs.getRecords("id", String.valueOf(id)).getFirst().getTitle());
+        assertTrue(output.toString().contains("Unable to edit:"));
+    }
+
+    @Test
+    void demotionDuringEditingPreventsTheSave() {
+        int id = briefs.addRecord("Old", "2026-12-01", "Old text").getId();
+        Readable input = new Readable() {
+            private final java.util.Iterator<String> lines = List.of("1\n", "5\n", id + "\n", "Changed\n",
+                    "\n", "New text\n", "0\n", "0\n").iterator();
+            @Override public int read(java.nio.CharBuffer target) {
+                if (!lines.hasNext()) return -1;
+                String line = lines.next();
+                if (line.equals("New text\n")) accounts.setUserAdmin("admin", false);
+                target.put(line);
+                return line.length();
+            }
+        };
+        new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, loggedInAdmin,
+                new Scanner(input), new PrintStream(output)).run();
+        assertEquals("Old", briefs.getRecords("id", String.valueOf(id)).getFirst().getTitle());
+        assertTrue(output.toString().contains("Unable to edit:"));
+    }
+
 }

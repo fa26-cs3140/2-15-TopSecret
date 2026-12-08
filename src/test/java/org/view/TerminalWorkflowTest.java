@@ -286,4 +286,35 @@ class TerminalWorkflowTest {
         assertTrue(output.toString().contains("storage is temporarily unavailable"));
     }
 
+    @Test
+    void terminalEditingRetainsBlankFieldsAndUsesTheAuthenticatedUpdateBoundary() {
+        when(briefs.getRecords("id", "%")).thenReturn(List.of(new Brief(1, "Old", "2026-12-01", "Old text", null)));
+        when(changes.update(eq(1), any(), any())).thenReturn(true);
+        ui("1\n5\n1\nUpdated\n\nNew text\n0\n0\n").run();
+        verify(changes).update(eq(1), argThat(value -> value instanceof Brief b
+                && b.getTitle().equals("Updated") && b.getDate().equals("2026-12-01") && b.getText().equals("New text")),
+                argThat(event -> event.username().equals("admin") && event.action().equals("UPDATE")));
+        assertTrue(output.toString().contains("Record updated."));
+    }
+
+    @Test
+    void terminalEditCancellationAndInvalidDatesMakeNoWrites() {
+        when(briefs.getRecords("id", "%")).thenReturn(List.of(new Brief(1, "Old", "2026-12-01", "Old text", null)));
+        ui("1\n5\n1\n/cancel\n0\n0\n").run();
+        ui("1\n5\n1\nUpdated\nbad date\nNew text\n0\n0\n").run();
+        verifyNoInteractions(changes);
+        assertTrue(output.toString().contains("Edit cancelled."));
+        assertTrue(output.toString().contains("Unable to edit:"));
+    }
+
+    @Test
+    void standardUsersCannotInvokeTerminalEditing() {
+        var viewer = new UserAccount("viewer", false);
+        when(accounts.getUser("viewer")).thenReturn(viewer);
+        new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, viewer,
+                new Scanner("1\n5\n0\n0\n"), new PrintStream(output), changes).run();
+        assertFalse(output.toString().contains("5. Edit"));
+        verifyNoInteractions(changes);
+    }
+
 }

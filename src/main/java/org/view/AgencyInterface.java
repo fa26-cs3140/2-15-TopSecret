@@ -186,6 +186,7 @@ public class AgencyInterface {
             // Cannot import missions
             if (type != RecordType.MISSION && type != RecordType.COUNTRY) output.println("4. Import");
             if (type == RecordType.MISSION) output.println("4. Toggle Active Status");
+            output.println("5. Edit");
         }
         output.print("0. Back\nSelect an option: ");
     }
@@ -487,9 +488,46 @@ public class AgencyInterface {
                                 else if (isAdmin() && type == RecordType.MISSION) missionToggleActive();
                                 else invalidSelection(); 
                             }
+                case "5" -> { if (isAdmin()) editRecord(type); else invalidSelection(); }
                 case "0" -> { return; }
                 default -> invalidSelection();
             }
+        }
+    }
+
+    private void editRecord(RecordType type) {
+        Integer id = readId("Record ID to edit: ");
+        if (id == null) {
+            return;
+        }
+        Map<String, String> current = controller.formValues(type, id);
+        if (current == null) {
+            output.println("Record not found.");
+            return;
+        }
+        output.println(controller.readRecord(type, id, currentUser));
+        output.println("Blank keeps the current value; /clear empties a field; /cancel cancels the edit.");
+        Map<String, String> edited = new java.util.LinkedHashMap<>(current);
+        for (FormField field : org.controller.RecordForms.fieldsFor(type)) {
+            String choices = field.options().isEmpty() ? "" : " choices: "
+                    + (field.optionLabels().isEmpty() ? field.options() : field.optionLabels());
+            output.print(field.label() + " [" + current.getOrDefault(field.name(), "") + "]" + choices + ": ");
+            String value = scanner.nextLine();
+            if (value.equalsIgnoreCase("/cancel")) {
+                output.println("Edit cancelled.");
+                return;
+            }
+            if (value.equalsIgnoreCase("/clear")) {
+                edited.put(field.name(), "");
+            } else if (!value.isEmpty()) {
+                edited.put(field.name(), value);
+            }
+        }
+        try {
+            controller.updateRecord(type, id, edited, uManager.getUser(currentUser.getUsername()));
+            output.println("Record updated.");
+        } catch (IllegalArgumentException | IllegalStateException | SecurityException failure) {
+            output.println("Unable to edit: " + failure.getMessage());
         }
     }
 
