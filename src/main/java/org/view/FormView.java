@@ -46,7 +46,7 @@ public final class FormView {
         String common = "id=\"" + field.name() + "\" name=\"" + field.name() + "\"" + (field.required() ? " required" : "");
         String safe = HtmlPage.escape(value);
 
-        String readonly = isreadonly ? " readonly" : ""; 
+        String readonly = isreadonly ? " readonly" : "";
 
         if (field.kind() == FormField.Kind.TEXTAREA) {
             return "<textarea " + common + " rows=\"5\">" + safe + "</textarea>";
@@ -57,7 +57,7 @@ public final class FormView {
         if (field.kind() == FormField.Kind.CHECKBOX) {
             boolean checked = "true".equalsIgnoreCase(value) || "1".equalsIgnoreCase(value);
 
-            return "<input type=\"checkbox\" " + common + "value=\"true\"" + (checked ? " checked" : "") + ">";
+            return "<input type=\"checkbox\" " + common + " value=\"true\"" + (checked ? " checked" : "") + ">";
         }
         String type = switch (field.kind()) {
             case DATE -> "date";

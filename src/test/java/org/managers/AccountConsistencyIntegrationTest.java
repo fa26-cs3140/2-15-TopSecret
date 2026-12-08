@@ -121,4 +121,21 @@ class AccountConsistencyIntegrationTest {
         assertFalse(accounts.hasUsers());
     }
 
+    @Test
+    void longValidUsernamesKeepSeparatePasswordsWithoutExceedingFilenameLimits() {
+        String url = "jdbc:sqlite:" + directory.resolve("long.db");
+        var accounts = new UserAccountManager(url, new FileHandler(directory.toString()), cipher());
+        String first = "A".repeat(300);
+        String second = "B".repeat(300);
+        accounts.createFirstUser(first, " FirstSecret1 ");
+        accounts.createUser(second, false);
+        assertTrue(accounts.setInitialPassword(second, "SecondSecret2"));
+        assertTrue(accounts.verifyLogin(first, " FirstSecret1 "));
+        assertFalse(accounts.verifyLogin(first, "FirstSecret1"));
+        assertTrue(accounts.verifyLogin(second, "SecondSecret2"));
+        assertFalse(accounts.verifyLogin(second, " FirstSecret1 "));
+        assertEquals(2, new FileHandler(directory.toString()).getAvailableFiles().stream()
+                .filter(name -> name.startsWith("credentials-sha256-") && name.endsWith(".cip")).count());
+    }
+
 }

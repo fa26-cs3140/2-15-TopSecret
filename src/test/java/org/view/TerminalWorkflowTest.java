@@ -53,6 +53,7 @@ class TerminalWorkflowTest {
         UserAccount target = new UserAccount("ghost", false);
         when(accounts.getUsers()).thenReturn(List.of(admin, target));
         when(accounts.getUser("ghost")).thenReturn(target);
+        when(accounts.setUserAdmin("ghost", true)).thenReturn(true);
 
         ui("7\nadmin\nghost\n1\n0\n").run();
 
@@ -246,6 +247,43 @@ class TerminalWorkflowTest {
         assertArrayEquals(new String[]{"Ghost", "Existing1"},
                 ui("Ghost\nExisting1\n").userSelectionPrompt());
         assertFalse(output.toString().contains("First login"));
+    }
+
+    @Test
+    void rejectedPermissionChangesDoNotMutateTheAccountOrEmitSuccessAudit() {
+        var target = new UserAccount("ghost", false);
+        when(accounts.getUsers()).thenReturn(List.of(admin, target));
+        when(accounts.getUser("ghost")).thenReturn(target);
+        ui("7\nghost\n1\n0\n").run();
+        assertFalse(target.isAdmin());
+        assertTrue(output.toString().contains("Unable to update permissions"));
+        assertFalse(output.toString().contains("Promoted"));
+        verify(audit, never()).log(any(), eq("ACCOUNT"), any(), any());
+    }
+
+    @Test
+    void passwordPromptsPreserveTheUsersLiteralWhitespace() {
+        when(accounts.isValidUsername("Ghost")).thenReturn(true);
+        when(accounts.isValidPassword(" OwnSecret1 ")).thenReturn(true);
+        assertArrayEquals(new String[]{"Ghost", " OwnSecret1 "},
+                ui("Ghost\n OwnSecret1 \n").userCreationPrompt());
+        when(accounts.getUser("Ghost")).thenReturn(new UserAccount("Ghost", false));
+        when(accounts.passwordExists("Ghost")).thenReturn(true);
+        assertArrayEquals(new String[]{"Ghost", " OwnSecret1 "},
+                ui("Ghost\n OwnSecret1 \n").userSelectionPrompt());
+        when(accounts.verifyLogin("admin", " OldSecret1 ")).thenReturn(true);
+        when(accounts.changePassword("admin", " OwnSecret1 ")).thenReturn(true);
+        assertTrue(ui(" OldSecret1 \n OwnSecret1 \n").changePasswordMenu());
+        verify(accounts).changePassword("admin", " OwnSecret1 ");
+    }
+
+    @Test
+    void terminalStorageOutageEndsCleanlyWithAnExplicitMessage() {
+        when(accounts.getUser("admin")).thenThrow(new IllegalStateException("offline"));
+        var terminal = new AgencyInterface(agents, facilities, briefs, accounts, missions, audit, admin,
+                new Scanner("0\n"), new PrintStream(output), changes);
+        assertDoesNotThrow(terminal::run);
+        assertTrue(output.toString().contains("storage is temporarily unavailable"));
     }
 
 }

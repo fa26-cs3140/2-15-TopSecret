@@ -99,6 +99,8 @@ public class AgencyInterface {
             }
         } catch (NoSuchElementException e) {
             // Input ran out; stop quietly.
+        } catch (IllegalStateException unavailable) {
+            output.println("Agency storage is temporarily unavailable. Please sign in again later.");
         }
     }
 
@@ -281,7 +283,7 @@ public class AgencyInterface {
     {
         output.println(this.SEPARATOR);
         output.print("Current password: ");
-        if (!uManager.verifyLogin(currentUser.getUsername(), readLine()))
+        if (!uManager.verifyLogin(currentUser.getUsername(), scanner.nextLine()))
         {
             output.println("Incorrect password. Password not changed.");
             output.println(this.SEPARATOR);
@@ -295,8 +297,14 @@ public class AgencyInterface {
 
     private String promptNewPassword()
     {
-        return promptUntilValid("Password: ", uManager::isValidPassword,
-                "Passwords need 5+ characters with uppercase and lowercase letters.");
+        while (true) {
+            output.print("Password: ");
+            String password = scanner.nextLine();
+            if (uManager.isValidPassword(password)) {
+                return password;
+            }
+            output.println("Passwords need 5+ characters with uppercase and lowercase letters.");
+        }
     }
 
     private String promptUntilValid(String label, Predicate<String> isValid, String rules)
@@ -340,8 +348,12 @@ public class AgencyInterface {
             output.println(this.SEPARATOR);
             return;
         }
-        auditLog.log(currentUser.getUsername(), "CREATE", "USER", username);
         output.println("User created. They must choose their password at their first terminal login.");
+        try {
+            auditLog.log(currentUser.getUsername(), "CREATE", "USER", username);
+        } catch (IllegalStateException unavailable) {
+            output.println("User created, but audit recording is temporarily unavailable.");
+        }
         output.println(this.SEPARATOR);
     }
 
@@ -407,37 +419,28 @@ public class AgencyInterface {
             output.println("Access denied. Only administrators can manage permissions.");
             return;
         }
-        if (option == 1) // Grant admin 
-        {
-            if (!selectedUser.isAdmin())
-            {
-                output.println("Promoted %s to admin".formatted(selectedUser.getUsername()));
-                selectedUser.setAdmin(true);
-                uManager.setUserAdmin(selectedUser.getUsername(), true);
-            }
-            else
-            {
-                output.println("User %s is already an admin".formatted(selectedUser.getUsername()));
+        boolean grantAdmin = option == 1;
+        if (selectedUser.isAdmin() == grantAdmin) {
+            output.println(grantAdmin ? "User is already an admin." : "User is already a standard user.");
+            return;
+        }
+        try {
+            if (!uManager.setUserAdmin(selectedUser.getUsername(), grantAdmin)) {
+                output.println("Unable to update permissions. Refresh the account and try again.");
                 return;
             }
+        } catch (IllegalArgumentException | IllegalStateException unavailable) {
+            output.println("Unable to update permissions: " + unavailable.getMessage());
+            return;
         }
-        else if (option == 2) // Revoke admin
-        {
-            if (!selectedUser.isAdmin())
-            {
-                output.println("User %s is already not an admin".formatted(selectedUser.getUsername()));
-                return;
-            }
-            else
-            {
-                output.println("Demoted %s from admin".formatted(selectedUser.getUsername()));
-                selectedUser.setAdmin(false);
-                uManager.setUserAdmin(selectedUser.getUsername(), false);
-            }
+        selectedUser.setAdmin(grantAdmin);
+        output.println((grantAdmin ? "Promoted " : "Demoted ") + selectedUser.getUsername());
+        try {
+            auditLog.log(currentUser.getUsername(), "ACCOUNT", grantAdmin ? "PROMOTION" : "DEMOTION",
+                    selectedUser.getUsername());
+        } catch (IllegalStateException unavailable) {
+            output.println("Permissions updated, but audit recording is temporarily unavailable.");
         }
-        // Log the event
-        String contentType = selectedUser.isAdmin() ? "PROMOTION" : "DEMOTION";
-        auditLog.log(currentUser.getUsername(), "ACCOUNT", contentType, selectedUser.getUsername());
     }
 
     public String[] userSelectionPrompt()
@@ -454,7 +457,7 @@ public class AgencyInterface {
             password = promptNewPassword();
         } else {
             output.print("Password: ");
-            password = readLine();
+            password = scanner.nextLine();
         }
         output.println(this.SEPARATOR);
 

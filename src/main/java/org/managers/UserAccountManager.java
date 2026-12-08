@@ -184,7 +184,17 @@ public class UserAccountManager implements CredentialManager {
 
     private String credentialFile(String username) {
         // SQLite usernames are case-sensitive; filenames must stay distinct even on macOS.
-        return "credentials-" + HexFormat.of().formatHex(username.getBytes(StandardCharsets.UTF_8)) + ".cip";
+        byte[] identity = username.getBytes(StandardCharsets.UTF_8);
+        if (identity.length <= 112) {
+            return "credentials-" + HexFormat.of().formatHex(identity) + ".cip";
+        }
+        // Preserve every existing short-name path; long valid usernames must also fit filesystem limits.
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(identity);
+            return "credentials-sha256-" + HexFormat.of().formatHex(digest) + ".cip";
+        } catch (java.security.NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException("The required SHA-256 algorithm is unavailable.", unavailable);
+        }
     }
 
     private String wrapPassword(String password) {
